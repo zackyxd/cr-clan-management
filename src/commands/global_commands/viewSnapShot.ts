@@ -218,8 +218,10 @@ const command: Command = {
       // Normal attacks remaining display
       description = `## ${periodTypeMap[periodType] || ''} Attacks\n`;
 
-      // Check if all attacks completed
-      if (embedData.attacks.totalAttacksRemaining === 0 || embedData.attacks.groups.length === 0) {
+      // Only "everyone completed" when nobody is listed. Don't short-circuit on
+      // totalAttacksRemaining === 0: when all 50 slots are used, in-clan players
+      // who never attacked are still in groups and should be shown (matches live embed).
+      if (!embedData.attacks.groups || embedData.attacks.groups.length === 0) {
         description += '✅ Everyone has completed their attacks!';
         if (endTime) {
           description += `\n\n-# War ends ~${getNextDayRelativeTimestamp(endTime)}`;
