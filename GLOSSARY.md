@@ -25,4 +25,14 @@ Domain language for the CR Management bot. Use these names in code, commits, and
   It is pure and the current time is passed into it. It lives in one module.
 - **Attacking late**: a player who has said they will attack late in the day. During the early nudges they are left out of the ping.
 - **Full-ping nudge**: a nudge in the later half of the schedule (index > ⌈total ÷ 2⌉). It pings everyone with attacks left, including players marked attacking late. A schedule with only one nudge is always a full ping.
+- **Nudge trigger**: why a nudge is being sent. It is either `automatic` (carries the schedule index that came due) or `manual` (carries the staff member who sent it).
+- **Nudge result**: the outcome of a nudge send. The kinds are:
+  - `sent`
+  - `allDone`: everyone has attacked, so a completion message was posted.
+  - `trainingDay`
+  - `pastFinishLine`
+  - `apiUnavailable`
+  - `channelMissing`
+
+  These are expected outcomes, not errors. Only an automatic trigger retries on `apiUnavailable`.
 - **Nudge dedupe window**: if any nudge was sent for the clan within the last 60 minutes, the automatic nudge is skipped and staff are told.

@@ -7,7 +7,7 @@
 
 import { pool } from '../../db.js';
 import { CR_API, isFetchError } from '../../api/CR_API.js';
-import type { CurrentRiverRace, CurrentRiverRaceLogResult } from '../../api/CR_API.js';
+import type { Clan, CurrentRiverRace, CurrentRiverRaceLogResult } from '../../api/CR_API.js';
 import type { RaceAttacksData, RaceHistoryData, RaceStatsData, RaceUpdateResult } from './types.js';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';
 import { buildAttacksEmbed, buildRaceEmbed } from './embedBuilders.js';
@@ -155,12 +155,40 @@ export async function getRaceAttacks(
   seasonId: number | null,
   warWeek: number,
 ): Promise<RaceAttacksData | null> {
+  const result = await getRaceAttacksResult(guildId, raceId, raceData, seasonId, warWeek);
+  return result.kind === 'ok' ? result.data : null;
+}
+
+export type RaceAttacksResult =
+  | { kind: 'ok'; data: RaceAttacksData }
+  | { kind: 'none' } // no active members to report on
+  | { kind: 'apiUnavailable' }; // the clan member list couldn't be fetched
+
+/** Like getRaceAttacks, but tells "the CR API failed" apart from "nobody to report". */
+export async function getRaceAttacksResult(
+  guildId: string,
+  raceId: number,
+  raceData: CurrentRiverRace,
+  seasonId: number | null,
+  warWeek: number,
+): Promise<RaceAttacksResult> {
   const clanData = await CR_API.getClan(raceData.clan.tag);
   if (isFetchError(clanData)) {
     logger.error(`[getRaceAttacks] Failed to fetch clan data for ${raceData.clan.tag}: ${clanData.reason}`);
-    return null;
+    return { kind: 'apiUnavailable' };
   }
+  const data = await buildRaceAttacks(guildId, raceId, raceData, seasonId, warWeek, clanData);
+  return data ? { kind: 'ok', data } : { kind: 'none' };
+}
 
+async function buildRaceAttacks(
+  guildId: string,
+  raceId: number,
+  raceData: CurrentRiverRace,
+  seasonId: number | null,
+  warWeek: number,
+  clanData: Clan,
+): Promise<RaceAttacksData | null> {
   const members = clanData.memberList;
   if (!members || members.length === 0) {
     logger.warn(`[getRaceAttacks] No members found for clan ${raceData.clan.tag}`);

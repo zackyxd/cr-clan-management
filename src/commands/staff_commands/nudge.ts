@@ -1,9 +1,10 @@
-import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
+import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags, EmbedBuilder } from 'discord.js';
 import { Command } from '../../types/Command.js';
 import { checkPerms } from '../../utils/checkPermissions.js';
 import { normalizeTag } from '../../api/CR_API.js';
 import { pool } from '../../db.js';
-import { NudgeTrackingScheduler } from '../../features/race-tracking/nudgeScheduler.js';
+import { sendNudge } from '../../features/race-tracking/nudgeSend.js';
+import { EmbedColor } from '../../types/EmbedUtil.js';
 
 const command: Command = {
   data: new SlashCommandBuilder()
@@ -79,36 +80,42 @@ const command: Command = {
       return;
     }
 
-    // sendNudge() will call initializeOrUpdateRace() internally, so we just need to pass clan data
-    const scheduledNudge = clanData;
+    const clan = clanData;
+    const apiDown = new EmbedBuilder()
+      .setDescription('🚧 *The Clash Royale API is having issues right now. Please try again in a few minutes.*')
+      .setColor('Orange');
 
-    // Use shared sendNudge method from scheduler
     try {
-      await NudgeTrackingScheduler.sendNudge(
-        interaction.client,
-        scheduledNudge,
-        true,
-        undefined, // position comes from the clan's nudge schedule
-        interaction.user.id,
-      );
-      await interaction.editReply(`✅ Nudge sent to <#${scheduledNudge.race_nudge_channel_id}>!`);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (error: any) {
-      // Handle training day error specifically
-      if (error?.name === 'training_day' && error?.embed) {
-        await interaction.editReply({ embeds: [error.embed] });
-        return;
+      const result = await sendNudge(interaction.client, clan, { kind: 'manual', senderId: interaction.user.id });
+      switch (result.kind) {
+        case 'sent':
+        case 'allDone':
+          await interaction.editReply(`✅ Nudge sent to <#${clan.race_nudge_channel_id}>!`);
+          return;
+        case 'trainingDay':
+          await interaction.editReply({
+            embeds: [new EmbedBuilder().setDescription('Today is a training day. No Nudges').setColor(EmbedColor.FAIL)],
+          });
+          return;
+        case 'pastFinishLine':
+          await interaction.editReply({
+            embeds: [
+              new EmbedBuilder()
+                .setDescription('This clan has already completed the boat (10k+ fame). No Nudges')
+                .setColor(EmbedColor.FAIL),
+            ],
+          });
+          return;
+        case 'apiUnavailable':
+          await interaction.editReply({ embeds: [apiDown] });
+          return;
+        case 'channelMissing':
+          await interaction.editReply(
+            `❌ I can't find or post in the nudge channel <#${result.channelId}>. Check it in \`/clan-settings\`.`,
+          );
+          return;
       }
-      if (error?.name === 'past_finish_line' && error?.embed) {
-        await interaction.editReply({ embeds: [error.embed] });
-        return;
-      }
-      if (error?.name === 'api_error' && error?.embed) {
-        await interaction.editReply({ embeds: [error.embed] });
-        return;
-      }
-
-      // Handle all other errors
+    } catch (error) {
       console.error('Error sending nudge:', error);
       await interaction.editReply('❌ Failed to send nudge. Check bot permissions and channel configuration.');
     }
