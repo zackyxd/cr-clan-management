@@ -1,7 +1,7 @@
 import { ButtonInteraction, EmbedBuilder, MessageFlags, StringSelectMenuInteraction } from 'discord.js';
 import { ParsedCustomId } from '../../types/ParsedCustomId.js';
 import { averagesDataCache, type AveragesCacheData } from '../../cache/averagesDataCache.js';
-import { checkPerms } from '../../utils/checkPermissions.js';
+import { button, select, type Route } from '../../infrastructure/handlers/routes.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
 import { getSpreadsheetId } from './statsUtil.js';
 import {
@@ -23,11 +23,15 @@ import {
  * Handles the account select menu and weeks/summary buttons for /average.
  */
 export class AveragesInteractionRouter {
-  static async handleSelectMenu(interaction: StringSelectMenuInteraction, parsed: ParsedCustomId): Promise<void> {
-    if (parsed.action !== 'average_select') return;
+  /** /average results are driven by whoever ran it; /stats roles sends need the higher tier. */
+  static readonly routes: Route[] = [
+    select('average_select', 'anyone', (i, p) => this.handleAccountSelect(i, p), { ownerOnly: true }),
+    button('average_weeks', 'anyone', (i, p) => this.handleResultsButton(i, p), { ownerOnly: true }),
+    button('average_summary', 'anyone', (i, p) => this.handleResultsButton(i, p), { ownerOnly: true }),
+    button('averageRoles_send', 'higherStaff', (i, p) => this.handleAverageRolesSend(i, p), { ownerOnly: true }),
+  ];
 
-    if (!(await this.checkOwner(interaction, parsed))) return;
-
+  private static async handleAccountSelect(interaction: StringSelectMenuInteraction, parsed: ParsedCustomId) {
     const cacheData = this.getCacheData(interaction);
     if (!cacheData) {
       await interaction.reply({
@@ -52,14 +56,8 @@ export class AveragesInteractionRouter {
     await interaction.update({ embeds: [weeklyEmbed], components: selectRow ? [selectRow, weeksRow] : [weeksRow] });
   }
 
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
+  private static async handleResultsButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
     const { action, extra } = parsed;
-
-    if (action === 'averageRoles_send') {
-      return this.handleAverageRolesSend(interaction, parsed);
-    }
-
-    if (!(await this.checkOwner(interaction, parsed))) return;
 
     const cacheData = this.getCacheData(interaction);
     if (!cacheData) {
@@ -103,11 +101,8 @@ export class AveragesInteractionRouter {
    * time (no cached computation — sheets and roles may have changed since the
    * preview), give the roles, then post the announcements.
    */
-  private static async handleAverageRolesSend(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
-    if (!(await this.checkOwner(interaction, parsed))) return;
-
-    const allowed = await checkPerms(interaction, 'button', 'higher', { hideNoPerms: true });
-    if (!allowed) return;
+  private static async handleAverageRolesSend(interaction: ButtonInteraction, _parsed: ParsedCustomId): Promise<void> {
+    await interaction.deferUpdate();
 
     const guild = interaction.guild;
     if (!guild) return;
@@ -170,21 +165,6 @@ export class AveragesInteractionRouter {
     } finally {
       this.applyingMessages.delete(interaction.message.id);
     }
-  }
-
-  /** Only the person who ran /average can drive its select menu/buttons. */
-  private static async checkOwner(
-    interaction: ButtonInteraction | StringSelectMenuInteraction,
-    parsed: ParsedCustomId,
-  ): Promise<boolean> {
-    if (parsed.ownerId && parsed.ownerId !== interaction.user.id) {
-      await interaction.reply({
-        content: 'Only the person who ran this command can interact with these results.',
-        flags: MessageFlags.Ephemeral,
-      });
-      return false;
-    }
-    return true;
   }
 
   private static getCacheData(interaction: ButtonInteraction | StringSelectMenuInteraction): AveragesCacheData | undefined {

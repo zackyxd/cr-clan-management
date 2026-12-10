@@ -13,7 +13,6 @@ import { ClanSettingsData } from '../types.js';
 import logger from '../../../logger.js';
 import { pool } from '../../../db.js';
 import { makeCustomId, parseCustomId } from '../../../utils/customId.js';
-import { checkPerms } from '../../../utils/checkPermissions.js';
 
 export class RacePingsHandler {
   static async showModal(interaction: ButtonInteraction, settingsData: ClanSettingsData): Promise<void> {
@@ -130,9 +129,8 @@ export class RacePingsHandler {
         pingReplaceMeRoleId = null;
       }
 
-      // Check permissions (defers interaction if hideNoPerms is true)
-      const allowed = await checkPerms(interaction, 'modal', 'either', { hideNoPerms: true });
-      if (!allowed) return;
+      // Access is enforced by the route (staff); acknowledge the submit.
+      await interaction.deferUpdate();
 
       const client = await pool.connect();
       try {

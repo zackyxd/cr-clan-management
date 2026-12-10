@@ -44,3 +44,11 @@ Domain language for the CR Management bot. Use these names in code, commits, and
 
   These are expected outcomes, not errors. Only an automatic trigger retries on `apiUnavailable`.
 - **Nudge dedupe window**: if any nudge was sent for the clan within the last 60 minutes, the automatic nudge is skipped and staff are told.
+
+## Interactions
+
+- **Route**: one button, modal or select menu the bot handles. It is declared in its feature's router (`static routes`) and collected in `routeTable.ts`. A route matches the customId action exactly, or with `prefix` the longest matching prefix wins. Each route declares:
+  - **access**: who may use it. It is required and is one of `anyone`, `staff` (either leadership tier), `lowerStaff` or `higherStaff`. Server admins always pass.
+  - **ownerOnly** (optional): only the user named in the customId (`o=<id>`) may use it.
+- **Dispatcher**: finds the route and enforces the policy before the handler runs. It checks the owner, then access, then the customId cooldown (seconds, per user and action). Handlers still acknowledge the interaction themselves (defer, update or showModal). Checks finer than a route, such as `invites_enabled` needing the higher tier, stay in the handler.
+

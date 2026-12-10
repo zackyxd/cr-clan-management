@@ -1,6 +1,8 @@
 /**
  * Central Interaction Dispatcher
- * Routes Discord interactions to appropriate feature handlers
+ *
+ * Routes buttons, modals and select menus to the route declared for their customId action (see routes.ts)
+ * and enforces the route's policy once, before the handler runs: owner, access, then cooldown.
  */
 
 import {
@@ -9,217 +11,111 @@ import {
   ModalSubmitInteraction,
   StringSelectMenuInteraction,
   MessageFlags,
+  EmbedBuilder,
 } from 'discord.js';
-import { parseCustomId } from '../../utils/customId.js';
+import { parseCustomId, type CustomIdType } from '../../utils/customId.js';
 import type { ParsedCustomId } from '../../types/ParsedCustomId.js';
-import { MemberChannelInteractionRouter } from '../../features/member-channels/router.js';
-import { ClanSettingsInteractionRouter } from '../../features/clan-settings/router.js';
-import { ServerSettingsInteractionRouter } from '../../features/server-settings/router.js';
-import { TicketInteractionRouter } from '../../features/tickets/router.js';
-import { PlayerLinksInteractionRouter } from '../../features/player-links/router.js';
+import { staffAccessDenial } from '../../utils/checkPermissions.js';
 import logger from '../../logger.js';
-import { ClanInvitesInteractionRouter } from '../../features/clan-invites/router.js';
-import { RaceTrackingInteractionRouter } from '../../features/race-tracking/router.js';
-import { AveragesInteractionRouter } from '../../features/stats/averagesRouter.js';
+import { findRoute, type Route, type RouteAccess, type RouteKind } from './routes.js';
 
-// Define router interface
-interface FeatureRouter {
-  handleButton?: (interaction: ButtonInteraction, parsed: ParsedCustomId) => Promise<void>;
-  handleModal?: (interaction: ModalSubmitInteraction, parsed: ParsedCustomId) => Promise<void>;
-  handleModalSubmit?: (interaction: ModalSubmitInteraction, parsed: ParsedCustomId) => Promise<void>;
-  handleSelectMenu?: (interaction: StringSelectMenuInteraction, parsed: ParsedCustomId) => Promise<void>;
+type RoutedInteraction = ButtonInteraction | ModalSubmitInteraction | StringSelectMenuInteraction;
+
+/** Null when allowed, otherwise the embed to show the user. */
+export type AccessCheck = (
+  interaction: RoutedInteraction,
+  access: Exclude<RouteAccess, 'anyone'>,
+  kind: RouteKind,
+) => Promise<EmbedBuilder | null>;
+
+const STAFF_LEVEL = { staff: 'either', lowerStaff: 'lower', higherStaff: 'higher' } as const;
+const PERM_ITEM = { button: 'button', modal: 'modal', select: 'select menu' } as const;
+
+const staffAccess: AccessCheck = (interaction, access, kind) =>
+  staffAccessDenial(interaction, STAFF_LEVEL[access], PERM_ITEM[kind]);
+
+const CATEGORY: Record<RouteKind, CustomIdType> = { button: 'b', modal: 'm', select: 's' };
+const KIND_LABEL: Record<RouteKind, string> = { button: 'buttons', modal: 'modals', select: 'select menus' };
+
+export interface DispatcherOptions {
+  routes: readonly Route[];
+  checkAccess?: AccessCheck;
 }
 
-export class InteractionDispatcher {
-  /**
-   * Feature routing map
-   * Maps action prefixes to their respective router classes
-   *
-   * RULE: Use ONE consistent prefix per feature. All customIds for that feature should start with this prefix.
-   * Example: All member channel actions should use 'memberChannel' prefix:
-   *   - makeCustomId('m', 'memberChannel_create', guildId)
-   *   - makeCustomId('b', 'memberChannel_confirm_123', guildId)
-   *   - makeCustomId('s', 'memberChannel_select_456', guildId)
-   */
-  private static featureRouters = new Map<string, FeatureRouter>([
-    // Member Channel actions - All start with 'memberChannel'
-    ['memberChannel', MemberChannelInteractionRouter],
+export function createInteractionDispatcher({ routes, checkAccess = staffAccess }: DispatcherOptions) {
+  /** `${userId}:${guildId}:${action}` while that user's cooldown on the action runs. */
+  const cooldowns = new Set<string>();
 
-    // Clan Settings actions - All start with 'clanSettings'
-    ['clanSettings', ClanSettingsInteractionRouter],
+  const replyEphemeral = (interaction: RoutedInteraction, content: string) =>
+    interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
-    // Server Settings actions - All start with 'serverSetting'
-    ['serverSetting', ServerSettingsInteractionRouter],
+  async function route(interaction: RoutedInteraction, kind: RouteKind): Promise<void> {
+    const parsed: ParsedCustomId = parseCustomId(interaction.customId);
 
-    // Ticket actions - All start with 'ticket'
-    ['ticket', TicketInteractionRouter],
+    if (parsed.category !== CATEGORY[kind]) {
+      await replyEphemeral(interaction, `Invalid interaction type for ${KIND_LABEL[kind]}.`);
+      return;
+    }
 
-    // Clan Invite Actions - All start with 'clanInvite'
-    ['clanInvite', ClanInvitesInteractionRouter],
+    const found = findRoute(routes, kind, parsed.action);
+    if (!found) {
+      logger.warn(`No route for ${kind} action: ${parsed.action}`);
+      await replyEphemeral(interaction, `This feature is not yet implemented for ${KIND_LABEL[kind]}.`);
+      return;
+    }
 
-    // Links actions - All start with 'link' or 'players'
-    ['link', PlayerLinksInteractionRouter],
-    ['players', PlayerLinksInteractionRouter],
+    if (found.ownerOnly && parsed.ownerId && parsed.ownerId !== interaction.user.id) {
+      await replyEphemeral(interaction, 'Only the person who ran this command can use this.');
+      return;
+    }
 
-    // Add other features here as they're migrated:
-    // ['playerLink', PlayerLinkingInteractionRouter],
-    ['nudge', RaceTrackingInteractionRouter],
-
-    // Averages actions - All start with 'average'
-    ['average', AveragesInteractionRouter],
-  ]);
-
-  /**
-   * Main dispatch method - routes interactions to appropriate handlers
-   */
-  static async dispatch(interaction: Interaction): Promise<void> {
-    try {
-      if (interaction.isButton()) {
-        await this.handleButtonInteraction(interaction);
-      } else if (interaction.isModalSubmit()) {
-        await this.handleModalInteraction(interaction);
-      } else if (interaction.isStringSelectMenu()) {
-        await this.handleSelectMenuInteraction(interaction);
-      }
-    } catch (error) {
-      if ((error as { code?: number }).code === 10062) {
-        logger.warn('[InteractionDispatcher] Stale interaction (10062) — token already expired, ignoring.');
+    if (found.access !== 'anyone') {
+      const denial = await checkAccess(interaction, found.access, kind);
+      if (denial) {
+        await interaction.reply({ embeds: [denial], flags: MessageFlags.Ephemeral });
         return;
       }
+    }
 
-      logger.error('Error in interaction dispatcher:', error);
+    if (parsed.cooldown > 0) {
+      const key = `${interaction.user.id}:${parsed.guildId}:${parsed.action}`;
+      if (cooldowns.has(key)) {
+        await replyEphemeral(interaction, '⏳ You are on cooldown for this action. Please wait a moment.');
+        return;
+      }
+      cooldowns.add(key);
+      setTimeout(() => cooldowns.delete(key), parsed.cooldown * 1000).unref();
+    }
 
-      // Try to respond to the user if we haven't already - but only if the interaction hasn't been handled
-      const errorMessage = 'An unexpected error occurred while processing your interaction.';
+    // The route matched on `kind`, so its handler takes this interaction type.
+    await (found.handler as (i: RoutedInteraction, p: ParsedCustomId) => Promise<unknown>)(interaction, parsed);
+  }
 
+  return {
+    async dispatch(interaction: Interaction): Promise<void> {
       try {
-        if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
-          await interaction.reply({ content: errorMessage, flags: MessageFlags.Ephemeral });
+        if (interaction.isButton()) await route(interaction, 'button');
+        else if (interaction.isModalSubmit()) await route(interaction, 'modal');
+        else if (interaction.isStringSelectMenu()) await route(interaction, 'select');
+      } catch (error) {
+        if ((error as { code?: number }).code === 10062) {
+          logger.warn('[InteractionDispatcher] Stale interaction (10062) — token already expired, ignoring.');
+          return;
         }
-      } catch (replyError) {
-        logger.error('Failed to send error message to user:', replyError);
+
+        logger.error('Error in interaction dispatcher:', error);
+
+        try {
+          if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
+            await interaction.reply({
+              content: 'An unexpected error occurred while processing your interaction.',
+              flags: MessageFlags.Ephemeral,
+            });
+          }
+        } catch (replyError) {
+          logger.error('Failed to send error message to user:', replyError);
+        }
       }
-    }
-  }
-
-  /**
-   * Handle button interactions
-   */
-  private static async handleButtonInteraction(interaction: ButtonInteraction): Promise<void> {
-    const parsed = parseCustomId(interaction.customId);
-
-    if (parsed.category !== 'b') {
-      await interaction.reply({
-        content: 'Invalid interaction type for button.',
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
-
-    const router = this.getRouterForAction(parsed.action);
-
-    if (router && router.handleButton) {
-      await router.handleButton(interaction, parsed);
-    } else {
-      logger.warn(`No router found for button action: ${parsed.action}`);
-      await interaction.reply({
-        content: 'This feature is not yet implemented for buttons.',
-        flags: MessageFlags.Ephemeral,
-      });
-    }
-  }
-
-  /**
-   * Handle modal submit interactions
-   */
-  private static async handleModalInteraction(interaction: ModalSubmitInteraction): Promise<void> {
-    const parsed = parseCustomId(interaction.customId);
-
-    if (parsed.category !== 'm') {
-      await interaction.reply({
-        content: 'Invalid interaction type for modal.',
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
-
-    const router = this.getRouterForAction(parsed.action);
-
-    if (router) {
-      // Support both new naming (handleModalSubmit) and legacy (handleModal)
-      if (router.handleModalSubmit) {
-        await router.handleModalSubmit(interaction, parsed);
-      } else if (router.handleModal) {
-        // TODO change routers to use handleModalSubmit and remove this fallback after migration is complete
-        await router.handleModal(interaction, parsed);
-      } else {
-        logger.warn(`Router found but no modal handler for action: ${parsed.action}`);
-        await interaction.reply({
-          content: 'This feature is not yet implemented for modals.',
-          flags: MessageFlags.Ephemeral,
-        });
-      }
-    } else {
-      logger.warn(`No router found for modal action: ${parsed.action}`);
-      await interaction.reply({
-        content: 'This feature is not yet implemented for modals.',
-        flags: MessageFlags.Ephemeral,
-      });
-    }
-  }
-
-  /**
-   * Handle select menu interactions
-   */
-  private static async handleSelectMenuInteraction(interaction: StringSelectMenuInteraction): Promise<void> {
-    const parsed = parseCustomId(interaction.customId);
-    if (parsed.category !== 's') {
-      await interaction.reply({
-        content: 'Invalid interaction type for select menu.',
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
-
-    const router = this.getRouterForAction(parsed.action);
-
-    if (router && router.handleSelectMenu) {
-      await router.handleSelectMenu(interaction, parsed);
-    } else {
-      logger.warn(`No router found for select menu action: ${parsed.action}`);
-      await interaction.reply({
-        content: 'This feature is not yet implemented for select menus.',
-        flags: MessageFlags.Ephemeral,
-      });
-    }
-  }
-
-  /**
-   * Determine which router should handle the given action
-   */
-  private static getRouterForAction(action: string): FeatureRouter | null {
-    for (const [prefix, router] of this.featureRouters) {
-      if (action.includes(prefix)) {
-        return router;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Register a new feature router
-   */
-  static registerFeatureRouter(prefix: string, router: FeatureRouter): void {
-    this.featureRouters.set(prefix, router);
-    logger.info(`Registered feature router for: ${prefix}`);
-  }
-
-  /**
-   * Get statistics about registered routers
-   */
-  static getStats(): { registeredFeatures: string[] } {
-    return {
-      registeredFeatures: Array.from(this.featureRouters.keys()),
-    };
-  }
+    },
+  };
 }

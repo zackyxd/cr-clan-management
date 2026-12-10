@@ -6,14 +6,14 @@ import {
   MessageFlags,
   ModalBuilder,
   ModalSubmitInteraction,
-  StringSelectMenuInteraction,
   TextChannel,
   TextInputBuilder,
   TextInputStyle,
   UserSelectMenuBuilder,
 } from 'discord.js';
 import { ParsedCustomId } from '../../types/ParsedCustomId.js';
-import { checkPerms, isStaffMember } from '../../utils/checkPermissions.js';
+import { isStaffMember } from '../../utils/checkPermissions.js';
+import { button, modal, type Route } from '../../infrastructure/handlers/routes.js';
 import { CR_API } from '../../api/CR_API.js';
 import { formatPlayerData } from '../../api/FORMAT_DATA.js';
 import logger from '../../logger.js';
@@ -25,136 +25,75 @@ import { EmbedColor } from '../../types/EmbedUtil.js';
 import { sendTicketButton } from './events/channelCreate.js';
 
 export class TicketInteractionRouter {
-  /**
-   * Handle ticket button interactions
-   */
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action, guildId } = parsed;
+  /** Every ticket interaction. */
+  static readonly routes: Route[] = [
+    // Anyone can enter playertags; staff get an extra member field in the modal.
+    button('ticketPlayertagsOpenModal', 'anyone', async (i, p) => {
+      const isStaff = await isStaffMember(i, 'either');
+      await this.showPlayertagsModal(i, p.guildId, isStaff);
+    }),
+    modal('ticketPlayertagsOpenModal', 'anyone', (i, p) => this.handlePlayertagsModal(i, p)),
+    button('ticketsRelinkUser', 'staff', (i, p) => this.relinkUser(i, p)),
+    button('ticket_openclose', 'staff', async (i, p) => {
+      await i.deferUpdate();
+      await this.changeTicketStatus(i, p.guildId, p.extra?.[0]);
+    }),
+    button('ticket_append', 'staff', (i, p) => this.showAppendModal(i, p.guildId, p.extra?.[0])),
+    modal('ticketAppendModal', 'staff', async (i, p) => {
+      await i.deferReply({ flags: MessageFlags.Ephemeral });
+      await this.handleAppendSubmit(i, p.guildId);
+    }),
+    // The ownerId is the welcomed member whose info is shown, not a gate.
+    button('ticket_welcome_info', 'anyone', async (i, p) => {
+      if (!p.ownerId) {
+        await i.reply({ content: 'Unknown @user owner.', flags: MessageFlags.Ephemeral });
+        return;
+      }
+      await this.showWelcomeInfo(i, p.guildId, p.ownerId);
+    }),
+    button('ticket_resend_playertag_button', 'anyone', (i, p) => this.resendPlayertagButton(i, p.guildId)),
+  ];
 
-    switch (action) {
-      case 'ticketPlayertagsOpenModal': {
-        // Anyone can enter playertags - no permission check needed, but staff get an extra option
-        const isStaff = await isStaffMember(interaction, 'either');
-        await this.showPlayertagsModal(interaction, guildId, isStaff);
-        break;
-      }
-      case 'ticketsRelinkUser': {
-        // Staff only - check permissions
-        const allowed = await checkPerms(interaction, 'button', 'either', {
-          hideNoPerms: true,
-          skipDefer: true,
-        });
-        if (!allowed) return;
-        await this.relinkUser(interaction, parsed);
-        break;
-      }
-      case 'ticket_openclose': {
-        // Staff only - check permissions
-        const allowed = await checkPerms(interaction, 'button', 'either', {
-          hideNoPerms: true,
-          skipDefer: false,
-        });
-        if (!allowed) return;
-        const channelId = parsed.extra?.[0];
-        await this.changeTicketStatus(interaction, guildId, channelId);
-        break;
-      }
-      case 'ticket_append': {
-        // Staff only - check permissions
-        const allowed = await checkPerms(interaction, 'button', 'either', {
-          hideNoPerms: true,
-          skipDefer: true,
-        });
-        if (!allowed) return;
-        const channelId = parsed.extra?.[0];
-        await this.showAppendModal(interaction, guildId, channelId);
-        break;
-      }
-      case 'ticket_welcome_info': {
-        if (!parsed.ownerId) {
-          await interaction.reply({ content: 'Unknown @user owner.', flags: MessageFlags.Ephemeral });
-          return;
-        }
-        await this.showWelcomeInfo(interaction, guildId, parsed.ownerId);
-        break;
-      }
-      case 'ticket_resend_playertag_button': {
-        if (interaction.channel instanceof TextChannel && interaction.guild) {
-          interaction.reply({ content: '✅ Playertag button resent.', flags: MessageFlags.Ephemeral });
-          await sendTicketButton(interaction.channel, guildId);
-        } else {
-          await interaction.reply({
-            content:
-              '❌ This resend playertag button can only be used in a text channel. If a mistake, contact @Zacky.',
-            flags: MessageFlags.Ephemeral,
-          });
-        }
-        break;
-      }
-
-      default:
-        await interaction.reply({
-          content: 'Unknown ticket action.',
-          flags: MessageFlags.Ephemeral,
-        });
+  private static async resendPlayertagButton(interaction: ButtonInteraction, guildId: string): Promise<void> {
+    if (interaction.channel instanceof TextChannel && interaction.guild) {
+      interaction.reply({ content: '✅ Playertag button resent.', flags: MessageFlags.Ephemeral });
+      await sendTicketButton(interaction.channel, guildId);
+    } else {
+      await interaction.reply({
+        content: '❌ This resend playertag button can only be used in a text channel. If a mistake, contact @Zacky.',
+        flags: MessageFlags.Ephemeral,
+      });
     }
   }
 
-  /**
-   * Route ticket modal submissions to their specific handlers
-   */
-  static async handleModalSubmit(interaction: ModalSubmitInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action, guildId } = parsed;
+  /** Playertags submitted from the ticket button's modal. */
+  private static async handlePlayertagsModal(interaction: ModalSubmitInteraction, parsed: ParsedCustomId): Promise<void> {
+    const { guildId } = parsed;
+    // Only staff are shown the member field; ignore it from anyone else.
+    const targetMember =
+      interaction.fields.fields.has('memberInput') && (await isStaffMember(interaction, 'either'))
+        ? interaction.fields.getSelectedUsers('memberInput', true).first()
+        : undefined;
+    const ownerId = targetMember?.id ?? interaction.user.id;
 
-    switch (action) {
-      case 'ticketPlayertagsOpenModal': {
-        const targetMember = interaction.fields.fields.has('memberInput')
-          ? interaction.fields.getSelectedUsers('memberInput', true).first()
-          : undefined;
-        const ownerId = targetMember?.id ?? interaction.user.id;
+    const res = await pool.query(
+      `SELECT is_closed, created_by FROM tickets WHERE guild_id = $1 AND channel_id = $2`,
+      [guildId, interaction.channelId],
+    );
+    const ticketData = res.rows[0];
+    const isClosed = ticketData?.is_closed === true;
+    const existingOwner = ticketData?.created_by;
 
-        const res = await pool.query(
-          `SELECT is_closed, created_by FROM tickets WHERE guild_id = $1 AND channel_id = $2`,
-          [guildId, interaction.channelId],
-        );
-        const ticketData = res.rows[0];
-        const isClosed = ticketData?.is_closed === true;
-        const existingOwner = ticketData?.created_by;
-
-        if (existingOwner && existingOwner !== ownerId) {
-          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-          await interaction.editReply({
-            content: 'Someone has already uploaded their playertags to this ticket. Please make your own ticket.',
-          });
-          return;
-        }
-
-        await interaction.deferReply({ flags: isClosed ? MessageFlags.Ephemeral : undefined });
-        await this.handlePlayertagsSubmit(interaction, guildId, Boolean(existingOwner), ownerId);
-        break;
-      }
-
-      case 'ticketAppendModal': {
-        const allowed = await checkPerms(interaction, 'modal', 'either', {
-          hideNoPerms: true,
-          deferEphemeral: true,
-        });
-        if (!allowed) return;
-        await this.handleAppendSubmit(interaction, guildId);
-        break;
-      }
-
-      default:
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        await interaction.editReply({ content: 'Unknown ticket modal action.' });
+    if (existingOwner && existingOwner !== ownerId) {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      await interaction.editReply({
+        content: 'Someone has already uploaded their playertags to this ticket. Please make your own ticket.',
+      });
+      return;
     }
-  }
 
-  /**
-   * Handle select menu interactions
-   */
-  static async handleSelectMenu(_interaction: StringSelectMenuInteraction, _parsed: ParsedCustomId): Promise<void> {
-    // No select menus for tickets yet
+    await interaction.deferReply({ flags: isClosed ? MessageFlags.Ephemeral : undefined });
+    await this.handlePlayertagsSubmit(interaction, guildId, Boolean(existingOwner), ownerId);
   }
 
   /**

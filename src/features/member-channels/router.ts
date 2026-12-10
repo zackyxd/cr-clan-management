@@ -27,7 +27,7 @@ import { MemberData } from '../../utils/memberChannelHelpers.js';
 import { buildMemberChannelCheckUI } from '../../utils/memberChannelCheckHelpers.js';
 import logger from '../../logger.js';
 import { MAX_MEMBER_CHANNEL_ACCOUNTS } from '../../config/constants.js';
-import { checkPerms } from '../../utils/checkPermissions.js';
+import { button, modal, select, type Route } from '../../infrastructure/handlers/routes.js';
 import { isL2WChannelName, getL2WMemberTags, getL2WClansWithActiveInvites, type L2WClan } from './l2w.js';
 
 /**
@@ -1104,11 +1104,7 @@ export class MemberChannelInteractionRouter {
       return;
     }
 
-    const allowed = await checkPerms(interaction, 'button', 'either', {
-      deferEphemeral: true,
-      hideNoPerms: true,
-    });
-    if (!allowed) return;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const members = await pool.query(
       `
@@ -2285,84 +2281,55 @@ export class MemberChannelInteractionRouter {
   // Main router methods for interaction dispatcher
   // ============================================================================
 
-  /**
-   * [ROUTER] Route button interactions to appropriate handlers
-   */
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
-    if (action === 'memberChannel_create') {
-      return this.handleConfirmButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_any_')) {
-      return this.handleAnyAccountsButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_confirm_')) {
-      return this.handleConfirmButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_cancel_')) {
-      return this.handleCancelButton(interaction, parsed);
-    } else if (action.startsWith(`memberChannel_continue_`)) {
-      return this.handleContinueButton(interaction, parsed);
-    }
+  /** Every member channel interaction. The control panel and channel creation are staff-only. */
+  static readonly routes: Route[] = [
+    // Channel creation (from /create-member-channel)
+    modal('memberChannel_create', 'staff', async (i, p) => {
+      await i.deferReply({ flags: MessageFlags.Ephemeral });
+      return this.handleStartCreateChannelModal(i, p);
+    }),
+    button('memberChannel_create', 'staff', (i, p) => this.handleConfirmButton(i, p)),
+    select('memberChannel_accounts_', 'staff', (i, p) => this.handleAccountSelection(i, p), { prefix: true }),
+    button('memberChannel_any_', 'staff', (i, p) => this.handleAnyAccountsButton(i, p), { prefix: true }),
+    modal(
+      'memberChannel_anyCount_',
+      'staff',
+      async (i, p) => {
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
+        return this.handleAnyAccountsModal(i, p);
+      },
+      { prefix: true },
+    ),
+    button('memberChannel_confirm_', 'staff', (i, p) => this.handleConfirmButton(i, p), { prefix: true }),
+    button('memberChannel_cancel_', 'staff', (i, p) => this.handleCancelButton(i, p), { prefix: true }),
+    button('memberChannel_continue_', 'staff', (i, p) => this.handleContinueButton(i, p), { prefix: true }),
 
-    if (action.startsWith('memberChannel_checkMembers')) {
-      return this.handleCheckMembersButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_changeFocus')) {
-      return this.handleChangeFocusButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_pingMembers')) {
-      return this.handlePingMembersButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_addMembers')) {
-      return this.handleAddMembersButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_removeMember')) {
-      return this.handleRemoveMembersButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_deleteChannel')) {
-      return this.handleDeleteChannelButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_lockChannel')) {
-      return this.handleLockChannelButton(interaction, parsed);
-    } else if (action.startsWith('memberChannel_renameChannel')) {
-      return this.handleRenameChannelButton(interaction, parsed);
-    }
+    // Control panel (from /member-channel-check)
+    button('memberChannel_checkMembers', 'staff', (i, p) => this.handleCheckMembersButton(i, p), { prefix: true }),
+    button('memberChannel_changeFocus', 'staff', (i, p) => this.handleChangeFocusButton(i, p), { prefix: true }),
+    select('memberChannel_selectClanFocus_', 'staff', (i, p) => this.handleSelectClanFocus(i, p), { prefix: true }),
+    button('memberChannel_pingMembers', 'staff', (i, p) => this.handlePingMembersButton(i, p), { prefix: true }),
+    button('memberChannel_addMembers', 'staff', (i, p) => this.handleAddMembersButton(i, p), { prefix: true }),
+    modal('memberChannel_addMemberModal', 'staff', async (i, p) => {
+      await i.deferReply({ flags: MessageFlags.Ephemeral });
+      return this.handleAddMemberModal(i, p);
+    }),
+    button('memberChannel_removeMember', 'staff', (i, p) => this.handleRemoveMembersButton(i, p), { prefix: true }),
+    modal('memberChannel_removeMemberModal', 'staff', async (i, p) => {
+      await i.deferReply({ flags: MessageFlags.Ephemeral });
+      return this.handleRemoveMemberModal(i, p);
+    }),
+    button('memberChannel_deleteChannel', 'staff', (i, p) => this.handleDeleteChannelButton(i, p), { prefix: true }),
+    button('memberChannel_lockChannel', 'staff', (i, p) => this.handleLockChannelButton(i, p), { prefix: true }),
+    button('memberChannel_renameChannel', 'staff', (i, p) => this.handleRenameChannelButton(i, p), { prefix: true }),
+    modal('memberChannel_renameChannelModal', 'staff', async (i, p) => {
+      await i.deferReply({ flags: MessageFlags.Ephemeral });
+      return this.handleRenameChannelModal(i, p);
+    }),
 
-    if (action.startsWith('memberChannel_joiningLate')) {
-      return this.handleJoiningLateButton(interaction, parsed);
-    }
-
-    // Fallback for unhandled actions
-    logger.warn(`Unhandled member channel button action: ${action}`);
-    await interaction.reply({
-      content: '❌ This action is not recognized. Please try again or contact an administrator.',
-      flags: MessageFlags.Ephemeral,
-    });
-  }
-  /**
-   * [ROUTER] Route modal interactions to appropriate handlers
-   */
-  static async handleModal(interaction: ModalSubmitInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
-    if (action === 'memberChannel_create') {
-      return this.handleStartCreateChannelModal(interaction, parsed);
-    } else if (action.startsWith('memberChannel_anyCount_')) {
-      return this.handleAnyAccountsModal(interaction, parsed);
-    } else if (action === 'memberChannel_addMemberModal') {
-      return this.handleAddMemberModal(interaction, parsed);
-    } else if (action === 'memberChannel_removeMemberModal') {
-      return this.handleRemoveMemberModal(interaction, parsed);
-    } else if (action === 'memberChannel_renameChannelModal') {
-      return this.handleRenameChannelModal(interaction, parsed);
-    }
-  }
-
-  /**
-   * [ROUTER] Route select menu interactions to appropriate handlers
-   */
-  static async handleSelectMenu(interaction: StringSelectMenuInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
-
-    if (action.startsWith('memberChannel_accounts_')) {
-      return this.handleAccountSelection(interaction, parsed);
-    } else if (action.startsWith('memberChannel_selectClanFocus_')) {
-      return this.handleSelectClanFocus(interaction, parsed);
-    }
-  }
+    // Posted in the member channel for its members
+    button('memberChannel_joiningLate', 'anyone', (i, p) => this.handleJoiningLateButton(i, p), { prefix: true }),
+  ];
 }
 
 /**

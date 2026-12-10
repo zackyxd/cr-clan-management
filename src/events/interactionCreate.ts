@@ -1,7 +1,7 @@
 import { Collection, EmbedBuilder, Events, MessageFlags } from 'discord.js';
 import type { Interaction } from 'discord.js';
 import { Command } from '../types/Command.js';
-import { InteractionDispatcher } from '../infrastructure/handlers/interaction-dispatcher.js';
+import { InteractionDispatcher } from '../infrastructure/handlers/routeTable.js';
 import { StatsTracker } from '../services/statsTracker.js';
 import logger, { commandLogger } from '../logger.js';
 

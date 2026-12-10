@@ -13,7 +13,6 @@ import { pool } from '../../../db.js';
 import { ClanSettingsData } from '../types.js';
 import logger from '../../../logger.js';
 import { makeCustomId, parseCustomId } from '../../../utils/customId.js';
-import { checkPerms } from '../../../utils/checkPermissions.js';
 import { clanSettingsService } from '../service.js';
 import { CR_API, isFetchError, normalizeTag } from '../../../api/CR_API.js';
 
@@ -144,9 +143,8 @@ export class ClanLogsHandler {
       }
       // If 'neither' is selected, all remain false
 
-      // Check permissions (defers interaction if hideNoPerms is true)
-      const allowed = await checkPerms(interaction, 'modal', 'either', { hideNoPerms: true });
-      if (!allowed) return;
+      // Access is enforced by the route (staff); acknowledge the submit.
+      await interaction.deferUpdate();
 
       const client = await pool.connect();
       try {

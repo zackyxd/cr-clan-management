@@ -1,7 +1,6 @@
 import {
   ButtonInteraction,
   ModalSubmitInteraction,
-  StringSelectMenuInteraction,
   ModalBuilder,
   ChannelSelectMenuBuilder,
   RoleSelectMenuBuilder,
@@ -11,7 +10,7 @@ import {
   MessageFlags,
 } from 'discord.js';
 import { ParsedCustomId } from '../../types/ParsedCustomId.js';
-import { checkPerms } from '../../utils/checkPermissions.js';
+import { button, modal, type Route } from '../../infrastructure/handlers/routes.js';
 import { buildSettingsView } from '../../commands/settings_commands/serverSettings.js';
 import { buildFeatureEmbedAndComponents } from '../../config/serverSettingsBuilder.js';
 import { FeatureRegistry } from '../../config/featureRegistry.js';
@@ -24,15 +23,25 @@ import { invalidateGuildMessageContext } from '../../cache/guildMessageContextCa
 import { deleteRoleTier, parseThresholdsSettingKey, upsertRoleTier, type ThresholdKind } from '../stats/roleThresholds.js';
 
 export class ServerSettingsInteractionRouter {
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
+  /** Every server settings interaction (from /server-settings): higher-tier staff only. */
+  static readonly routes: Route[] = [
+    ...[
+      'serverSettings',
+      'serverSettingsReturn',
+      'serverSettingToggleFeature',
+      'serverSettingToggle',
+      'serverSettingOpenModal',
+      'serverSettingSwap',
+      'serverSettingAction',
+    ].map((action) => button(action, 'higherStaff', (i, p) => this.handleButton(i, p))),
+    modal('serverSetting_', 'higherStaff', (i, p) => this.handleModal(i, p), { prefix: true }),
+  ];
+
+  private static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
     const { action, extra, guildId } = parsed;
 
-    const isModalAction = action === 'serverSettingOpenModal';
-    const allowed = await checkPerms(interaction, 'button', 'higher', {
-      hideNoPerms: true,
-      skipDefer: isModalAction,
-    });
-    if (!allowed) return;
+    // Opening a modal must be the first response, so only the other actions defer.
+    if (action !== 'serverSettingOpenModal') await interaction.deferUpdate();
 
     const cacheKey = extra[0];
 
@@ -110,11 +119,8 @@ export class ServerSettingsInteractionRouter {
     }
   }
 
-  static async handleModal(interaction: ModalSubmitInteraction, parsed: ParsedCustomId): Promise<void> {
+  private static async handleModal(interaction: ModalSubmitInteraction, parsed: ParsedCustomId): Promise<void> {
     const { action, extra, guildId } = parsed;
-
-    const allowed = await checkPerms(interaction, 'modal', 'higher', { skipDefer: true });
-    if (!allowed) return;
 
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -124,8 +130,6 @@ export class ServerSettingsInteractionRouter {
     await this.processModalSubmit(interaction, guildId, settingKey, tableName, featureName, interaction.user.id);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  static async handleSelectMenu(_interaction: StringSelectMenuInteraction, _parsed: ParsedCustomId): Promise<void> {}
 
   /**
    * Resolve cache data and validate ownership in one step.

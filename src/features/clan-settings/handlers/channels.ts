@@ -16,7 +16,6 @@ import {
   MessageFlags,
 } from 'discord.js';
 import { makeCustomId, parseCustomId } from '../../../utils/customId.js';
-import { checkPerms } from '../../../utils/checkPermissions.js';
 import { clanSettingsService } from '../service.js';
 import { buildClanSettingsView, getSelectMenuRowBuilder } from '../config.js';
 import logger from '../../../logger.js';
@@ -86,9 +85,8 @@ export class ChannelsHandler {
       return;
     }
 
-    // Check permissions
-    const allowed = await checkPerms(interaction, 'modal', 'either', { hideNoPerms: true });
-    if (!allowed) return;
+    // Access is enforced by the route (staff); acknowledge the submit.
+    await interaction.deferUpdate();
 
     // Update channel using service
     const result = await clanSettingsService.updateClanSetting(

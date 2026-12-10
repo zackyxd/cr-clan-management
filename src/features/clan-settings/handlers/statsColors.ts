@@ -8,7 +8,6 @@ import {
   MessageFlags,
 } from 'discord.js';
 import { makeCustomId, parseCustomId } from '../../../utils/customId.js';
-import { checkPerms } from '../../../utils/checkPermissions.js';
 import { buildClanSettingsView, getSelectMenuRowBuilder } from '../config.js';
 import { clanSettingsService } from '../service.js';
 import type { ClanSettingsData } from '../types.js';
@@ -72,8 +71,8 @@ export class StatsColorsHandler {
       return;
     }
 
-    const allowed = await checkPerms(interaction, 'modal', 'either', { hideNoPerms: true });
-    if (!allowed) return;
+    // Access is enforced by the route (staff); acknowledge the submit.
+    await interaction.deferUpdate();
 
     const rawBg = interaction.fields.getTextInputValue('header_bg_hex')?.trim() || '';
     const rawText = interaction.fields.getTextInputValue('header_text_hex')?.trim() || '';
