@@ -71,7 +71,7 @@ async function linkAndExpectSuccess(client, guildId, discordId, tag) {
   const normalizedTag = normalizeTag(tag);
   await expectUnlinked(client, guildId, normalizedTag);
   const result = await linkUser(client, guildId, discordId, normalizedTag);
-  expect(result.embed.data.description).toContain('Path of Legends');
+  expect(result.embed.data.description).toContain('Ranked');
   await expectLinked(client, guildId, discordId, normalizedTag);
 }
 

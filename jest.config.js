@@ -12,5 +12,7 @@ export default {
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': ['$1.ts', '$1.js'],
   },
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/__tests__/helpers/'],
+  globalSetup: '<rootDir>/jest.global-setup.ts',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
 };

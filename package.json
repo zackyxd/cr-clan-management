@@ -16,6 +16,7 @@
     "migrate:dev:down-all": "dotenv -e .env.dev -- npx node-pg-migrate down $(ls migrations | wc -l)",
     "migrate:dev:reset": "dotenv -e .env.dev -- npx node-pg-migrate down $(ls migrations | wc -l) && dotenv -e .env.dev -- npx node-pg-migrate up $(ls migrations | wc -l)",
     "migrate:dev:fresh": "dotenv -e .env.dev -- psql -f scripts/drop-all-tables.sql && npm run migrate:dev:up",
+    "migrate:test:fresh": "dotenv -e .env.test -- psql --quiet -f scripts/drop-all-tables.sql && dotenv -e .env.test --quiet -- npx node-pg-migrate up",
     "migrate:prod:up": "dotenv -e .env.prod npx node-pg-migrate up",
     "migrate:prod:down": "dotenv -e .env.prod -- npx node-pg-migrate down 1",
     "pm2:start:dev": "pm2 start ecosystem.config.cjs --only bot-dev",

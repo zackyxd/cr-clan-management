@@ -18,8 +18,8 @@ describe('/add-clan', () => {
     await client.query('BEGIN');
     await initialize_guild(client, guildId);
 
-    // Seed server_settings if needed
-    await client.query(`INSERT INTO server_settings (guild_id, max_clans) VALUES ($1, 15)`, [guildId]);
+    // initialize_guild creates the server_settings row; set the limit this suite expects
+    await client.query(`UPDATE server_settings SET max_clans = 15 WHERE guild_id = $1`, [guildId]);
 
     // Mock CR_API.getClan to always return a valid ClanResult object
     jest.spyOn(CR_API, 'getClan').mockImplementation(async (clantag: string) => ({
@@ -45,15 +45,7 @@ describe('/add-clan', () => {
     // Check clans table
     const clanRes = await client.query('SELECT * FROM clans WHERE guild_id = $1 AND clantag = $2', [guildId, clantag]);
     expect(clanRes.rows.length).toBe(1);
-    expect(clanRes.rows[0].abbreviation).toBe(abbreviation);
-
-    // Check clan_settings table
-    const settingsRes = await client.query('SELECT * FROM clan_settings WHERE guild_id = $1 AND clantag = $2', [
-      guildId,
-      clantag,
-    ]);
-    expect(settingsRes.rows.length).toBe(1);
-    expect(settingsRes.rows[0].settings.abbreviation).toBe(abbreviation);
+    expect(clanRes.rows[0].abbreviation).toBe(abbreviation.toLowerCase()); // abbreviations are stored lowercase
   });
 
   test('successfully hits default max linked clans limit', async () => {

@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { Client, TextChannel } from 'discord.js';
 import { pool } from '../../../src/db.ts';
+import { resetDB } from '../../helpers/dbReset';
 import { CR_API } from '../../../src/api/CR_API.ts';
 import { sendNudge, type NudgeClan } from '../../../src/features/race-tracking/nudgeSend.ts';
 
@@ -93,10 +94,7 @@ async function nudgeRows() {
 }
 
 beforeEach(async () => {
-  const tables = await pool.query<{ tablename: string }>(
-    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'pgmigrations'`,
-  );
-  await pool.query(`TRUNCATE ${tables.rows.map((t) => `"${t.tablename}"`).join(', ')} RESTART IDENTITY CASCADE`);
+  await resetDB(pool);
   await pool.query(`INSERT INTO guilds (guild_id, in_guild, joined_at) VALUES ($1, true, NOW())`, [GUILD_ID]);
   await pool.query(
     `INSERT INTO clans (guild_id, clantag, clan_name, clan_trophies, nudge_method, race_nudge_channel_id,
