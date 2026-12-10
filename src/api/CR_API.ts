@@ -1,9 +1,10 @@
-import { isAxiosError } from 'axios';
 import 'dotenv-flow/config';
 import z from 'zod';
-import { EmbedBuilder } from 'discord.js';
-import { limitedGet } from './crApiClient.js';
 import logger from '../logger.js';
+import { isDev } from '../utils/env.js';
+import type { ClashEndpoint, ClashTransport, TransportErrorKind } from './clashTransport.js';
+import { httpTransport } from './httpTransport.js';
+import { createFixtureTransport, DEFAULT_FIXTURE_DIR } from './fixtureTransport.js';
 
 export function normalizeTag(rawTag: string): string {
   const tag = rawTag.trim().toUpperCase().replace(/O/gi, '0').replace(/\s+/g, '');
@@ -18,90 +19,58 @@ export function royaleApiLink(name: string, tag: string): string {
   return `[${name}](<https://royaleapi.com/player/${stripped}>)`;
 }
 
-export type FetchError = {
+/** Why a Clash API call failed. Map it to a user-facing message with clashApiErrorEmbed (utils). */
+export type ClashApiErrorKind = TransportErrorKind | 'schema';
+
+export type ClashApiError = {
   error: true;
-  statusCode: number;
-  reason: string;
+  kind: ClashApiErrorKind;
+  entity: 'player' | 'clan';
+  /** Normalized tag that was requested. */
   tag: string;
-  embed?: EmbedBuilder;
+  /** For logs. */
+  reason: string;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function isFetchError(obj: any): obj is FetchError {
-  return obj && typeof obj === 'object' && 'error' in obj;
+export function isClashApiError(obj: unknown): obj is ClashApiError {
+  return typeof obj === 'object' && obj !== null && (obj as { error?: unknown }).error === true && 'kind' in obj;
 }
 
-export async function fetchData<T>(
-  url: string,
-  tag: string,
-  kind: 'player' | 'clan',
-  endpoint?: string,
-  identifier?: string,
-): Promise<T | FetchError> {
-  try {
-    const data = await limitedGet<T>(url, endpoint, identifier);
-    if (!data) {
-      // fallback if Axios/Bottleneck somehow returns null/undefined
-      return {
-        error: true,
-        statusCode: 500,
-        reason: 'No data returned from API',
-        tag,
-        embed: new EmbedBuilder().setDescription('❌ No data returned from the API.').setColor('Red'),
-      };
-    }
-    return data;
-  } catch (error: unknown) {
-    if (isAxiosError(error)) {
-      const status = error.response?.status ?? 500;
-      const code = error.code ?? 'UNKNOWN';
-      logger.warn(`[CR API] ${kind} ${tag} failed: HTTP ${status} | Code: ${code} (${endpoint || url})`);
-      if (status === 503) {
-        return {
-          error: true,
-          statusCode: 503,
-          reason: 'Service unavailable',
-          tag,
-          embed: new EmbedBuilder()
-            .setDescription('🚧 *The API is currently unavailable. Please try again later.*')
-            .setColor('Orange'),
-        };
-      } else if (status === 404) {
-        return {
-          error: true,
-          statusCode: 404,
-          reason: 'Resource not found',
-          tag,
-          embed: new EmbedBuilder().setDescription(`❌ This ${kind} tag **${tag}** does not exist.`).setColor('Red'),
-        };
-      } else if (status === 403) {
-        return {
-          error: true,
-          statusCode: 403,
-          reason: 'Forbidden - Invalid or missing API key',
-          tag,
-          embed: new EmbedBuilder().setDescription('🔒 **API Authentication Failed**').setColor('Red'),
-        };
-      }
+// --- Transport ---
 
-      return {
-        error: true,
-        statusCode: status,
-        reason: `API error ${status}`,
-        tag,
-        embed: new EmbedBuilder().setDescription(`Unhandled API error: ${status}`).setColor('Red'),
-      };
-    }
-
-    logger.error(`[CR API] ${kind} ${tag} failed with non-Axios error:`, error);
-    return {
-      error: true,
-      statusCode: 500,
-      reason: 'Unknown error',
-      tag,
-      embed: new EmbedBuilder().setDescription('❌ Unknown error occurred while fetching data.').setColor('Red'),
-    };
+function defaultTransport(): ClashTransport {
+  if (isDev && process.env.MOCK_API_DATA === 'true') {
+    return createFixtureTransport({ dir: process.env.API_LOG_DIR || DEFAULT_FIXTURE_DIR, fallback: httpTransport });
   }
+  return httpTransport;
+}
+
+let transport: ClashTransport = defaultTransport();
+
+/** Swap the transport (tests). Returns the previous one so it can be restored. */
+export function useClashTransport(next: ClashTransport): ClashTransport {
+  const previous = transport;
+  transport = next;
+  return previous;
+}
+
+/** Fetch one endpoint through the current transport and validate it against `schema`. */
+async function fetchValidated<T>(
+  endpoint: ClashEndpoint,
+  entity: 'player' | 'clan',
+  tag: string,
+  schema: z.ZodType<T>,
+  prepare: (raw: unknown) => unknown = (raw) => raw,
+): Promise<T | ClashApiError> {
+  const res = await transport.get(endpoint, tag);
+  if (!res.ok) return { error: true, kind: res.kind, entity, tag, reason: res.reason };
+
+  const parsed = schema.safeParse(prepare(res.data));
+  if (!parsed.success) {
+    logger.error(`[CR API] ${endpoint} ${tag} returned data that failed validation:`, parsed.error.issues);
+    return { error: true, kind: 'schema', entity, tag, reason: `Invalid ${endpoint} structure` };
+  }
+  return parsed.data;
 }
 
 const PlayerSchema = z.looseObject({
@@ -119,29 +88,9 @@ const PlayerSchema = z.looseObject({
 });
 
 export type Player = z.infer<typeof PlayerSchema>;
-export type PlayerResult = Player | FetchError;
+export type PlayerResult = Player | ClashApiError;
 export async function getPlayer(playertag: string): Promise<PlayerResult> {
-  const normalizedTag = normalizeTag(playertag);
-  const url = `players/${encodeURIComponent(normalizedTag)}`;
-  const data = await fetchData<z.infer<typeof PlayerSchema>>(url, normalizedTag, 'player', 'getPlayer', normalizedTag);
-  if ('error' in data) {
-    return data; // already a FetchError with embed + tag
-  }
-
-  const parsed = PlayerSchema.safeParse(data);
-  if (!parsed.success) {
-    return {
-      error: true,
-      statusCode: 400,
-      reason: 'Invalid player structure',
-      tag: normalizedTag,
-      embed: new EmbedBuilder()
-        .setDescription('⚠️ API player data format may have changed. Requires <@272201620446511104> to fix.')
-        .setColor('Red'),
-    };
-  }
-
-  return parsed.data;
+  return fetchValidated('getPlayer', 'player', normalizeTag(playertag), PlayerSchema);
 }
 
 const BattlePlayerSchema = z
@@ -175,37 +124,10 @@ const BattleSchema = z
 const BattleLogSchema = z.array(BattleSchema);
 
 type Battle = z.infer<typeof BattleSchema>;
-type BattleResult = Battle[] | FetchError;
+type BattleResult = Battle[] | ClashApiError;
 
 export async function getBattleLog(playertag: string): Promise<BattleResult> {
-  const normalizedTag = normalizeTag(playertag);
-  const url = `players/${encodeURIComponent(normalizedTag)}/battlelog`;
-  const data = await fetchData<z.infer<typeof BattleLogSchema>>(
-    url,
-    normalizedTag,
-    'player',
-    'getBattleLog',
-    normalizedTag,
-  );
-  if ('error' in data) {
-    return data; // already a FetchError with embed + tag
-  }
-
-  const parsed = BattleLogSchema.safeParse(data);
-
-  if (!parsed.success) {
-    return {
-      error: true,
-      statusCode: 400,
-      reason: 'Invalid battle log structure',
-      tag: normalizedTag,
-      embed: new EmbedBuilder()
-        .setDescription('⚠️ API battle log data format may have changed. Requires <@272201620446511104> to fix.')
-        .setColor('Red'),
-    };
-  }
-
-  return parsed.data;
+  return fetchValidated('getBattleLog', 'player', normalizeTag(playertag), BattleLogSchema);
 }
 
 const ClanMemberSchema = z
@@ -231,46 +153,22 @@ const ClanSchema = z
   .passthrough(); // Allow other clan properties
 
 export type Clan = z.infer<typeof ClanSchema>;
-type ClanResult = Clan | FetchError;
+type ClanResult = Clan | ClashApiError;
 export async function getClan(clantag: string): Promise<ClanResult> {
-  const normalizedTag = normalizeTag(clantag);
-  const url = `https://proxy.royaleapi.dev/v1/clans/${encodeURIComponent(clantag)}`;
-  const rawData = await fetchData<{ [key: string]: unknown }>(url, normalizedTag, 'clan', 'getClan', normalizedTag);
+  return fetchValidated('getClan', 'clan', normalizeTag(clantag), ClanSchema, keepNamedMembers);
+}
 
-  if ('error' in rawData) {
-    return rawData as FetchError; // already a FetchError with embed + tag
-  }
-
-  // Transform memberList to ensure proper typing
-  if (rawData.memberList && Array.isArray(rawData.memberList)) {
-    rawData.memberList = rawData.memberList
-      .filter((member: unknown) => {
-        const m = member as { [key: string]: unknown };
-        return m?.tag && m?.name;
-      })
-      .map((member: unknown) => {
-        const m = member as { [key: string]: unknown };
-        return {
-          tag: m.tag as string,
-          name: m.name as string,
-          ...m, // Keep any other properties
-        };
-      });
-  }
-
-  const parsed = ClanSchema.safeParse(rawData);
-  if (!parsed.success) {
-    return {
-      error: true,
-      statusCode: 400,
-      reason: 'Invalid clan structure',
-      tag: normalizedTag,
-      embed: new EmbedBuilder()
-        .setDescription('⚠️ API clan data format may have changed. Requires <@272201620446511104> to fix.')
-        .setColor('Red'),
-    };
-  }
-  return parsed.data;
+/** Drop memberList entries without a tag and name, so one odd member doesn't fail the whole clan. */
+function keepNamedMembers(raw: unknown): unknown {
+  const data = raw as { memberList?: unknown };
+  if (!Array.isArray(data?.memberList)) return raw;
+  return {
+    ...data,
+    memberList: data.memberList.filter((member: unknown) => {
+      const m = member as { tag?: unknown; name?: unknown } | null;
+      return m?.tag && m?.name;
+    }),
+  };
 }
 
 // const ClanMemberEntrySchema = z
@@ -338,31 +236,10 @@ const CurrentRiverRaceSchema = z.object({
 });
 
 export type CurrentRiverRace = z.infer<typeof CurrentRiverRaceSchema>;
-type CurrentRiverRaceResult = CurrentRiverRace | FetchError;
+type CurrentRiverRaceResult = CurrentRiverRace | ClashApiError;
 
 export async function getCurrentRiverRace(clantag: string): Promise<CurrentRiverRaceResult> {
-  clantag = normalizeTag(clantag);
-  const url = `https://proxy.royaleapi.dev/v1/clans/${encodeURIComponent(clantag)}/currentriverrace`;
-  const data = await fetchData(url, clantag, 'clan', 'getCurrentRiverRace', clantag);
-  if (isFetchError(data)) {
-    return data; // Error data
-  }
-
-  const parsed = CurrentRiverRaceSchema.safeParse(data);
-  if (!parsed.success) {
-    return {
-      error: true,
-      statusCode: 400,
-      reason: 'Invalid current river race structure',
-      tag: clantag,
-      embed: new EmbedBuilder()
-        .setDescription(
-          '⚠️ API current river race data format may have changed. Requires <@272201620446511104> to fix.',
-        )
-        .setColor('Red'),
-    };
-  }
-  return parsed.data;
+  return fetchValidated('getCurrentRiverRace', 'clan', normalizeTag(clantag), CurrentRiverRaceSchema);
 }
 
 const RiverRaceLogStandingSchema = z.object({
@@ -383,30 +260,11 @@ const RiverRaceLogSchema = z.object({
 });
 
 type CurrentRiverRaceLogSchema = z.infer<typeof RiverRaceLogSchema>;
-export type CurrentRiverRaceLogResult = CurrentRiverRaceLogSchema | FetchError;
+export type CurrentRiverRaceLogResult = CurrentRiverRaceLogSchema | ClashApiError;
 export type RiverRaceLogSuccess = CurrentRiverRaceLogSchema;
 
 export async function getRiverRaceLog(clantag: string): Promise<CurrentRiverRaceLogResult> {
-  clantag = normalizeTag(clantag);
-  const url = `https://proxy.royaleapi.dev/v1/clans/${encodeURIComponent(clantag)}/riverracelog`;
-  const data = await fetchData(url, clantag, 'clan', 'getRiverRaceLog', clantag);
-  if (isFetchError(data)) {
-    return data; // Error data
-  }
-
-  const parsed = RiverRaceLogSchema.safeParse(data);
-  if (!parsed.success) {
-    return {
-      error: true,
-      statusCode: 400,
-      reason: 'Invalid river race log structure',
-      tag: clantag,
-      embed: new EmbedBuilder()
-        .setDescription('⚠️ API river race log data format may have changed. Requires <@272201620446511104> to fix.')
-        .setColor('Red'),
-    };
-  }
-  return parsed.data;
+  return fetchValidated('getRiverRaceLog', 'clan', normalizeTag(clantag), RiverRaceLogSchema);
 }
 
 // async function main() {

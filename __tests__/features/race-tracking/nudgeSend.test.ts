@@ -18,7 +18,7 @@ const FIXTURES = path.join(process.cwd(), 'src/api/fixtures');
 const fixture = (endpoint: string) =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, endpoint, `${CLANTAG}.json`), 'utf-8'));
 
-const apiDown = (tag: string) => ({ error: true as const, statusCode: 503, reason: 'Service unavailable', tag });
+const apiDown = (tag: string) => ({ error: true as const, kind: 'unavailable' as const, entity: 'clan' as const, reason: 'HTTP 503', tag });
 
 const clan: NudgeClan = {
   guild_id: GUILD_ID,

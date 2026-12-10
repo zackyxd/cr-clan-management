@@ -1,3 +1,4 @@
+import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import {
   ModalSubmitInteraction,
   StringSelectMenuInteraction,
@@ -21,7 +22,7 @@ import type { ParsedCustomId } from '../../types/ParsedCustomId.js';
 import { makeCustomId } from '../../utils/customId.js';
 import { pool } from '../../db.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
-import { CR_API, FetchError, normalizeTag, royaleApiLink } from '../../api/CR_API.js';
+import { CR_API, isClashApiError, normalizeTag, royaleApiLink } from '../../api/CR_API.js';
 import { clanInviteService } from '../clan-invites/service.js';
 import { MemberData } from '../../utils/memberChannelHelpers.js';
 import { buildMemberChannelCheckUI } from '../../utils/memberChannelCheckHelpers.js';
@@ -1146,11 +1147,9 @@ export class MemberChannelInteractionRouter {
       statusTitle = 'L2W';
     } else {
       const clanInfo = await CR_API.getClan(members.rows[0].clantag_focus);
-      if ('error' in clanInfo) {
+      if (isClashApiError(clanInfo)) {
         await interaction.editReply({
-          embeds: [
-            clanInfo.embed ?? new EmbedBuilder().setDescription('❌ Failed to fetch clan information.').setColor('Red'),
-          ],
+          embeds: [clashApiErrorEmbed(clanInfo)],
         });
         return;
       }
@@ -1429,12 +1428,9 @@ export class MemberChannelInteractionRouter {
 
       // Fetch clan info
       const clanInfo = await CR_API.getClan(clantagFocus);
-      if ('error' in clanInfo) {
-        const fetchError = clanInfo as FetchError;
-        const embed =
-          fetchError.embed ?? new EmbedBuilder().setDescription('❌ Failed to fetch clan information.').setColor('Red');
+      if (isClashApiError(clanInfo)) {
         await interaction.editReply({
-          embeds: [embed],
+          embeds: [clashApiErrorEmbed(clanInfo)],
         });
         return;
       }

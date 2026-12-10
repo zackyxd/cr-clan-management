@@ -12,7 +12,7 @@
 import { AttachmentBuilder, Client } from 'discord.js';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { getBattleLog, isFetchError } from '../../api/CR_API.js';
+import { getBattleLog, isClashApiError } from '../../api/CR_API.js';
 import {
   IDLE_AFTER_MINUTES,
   IDLE_MIN_DELAY_MINUTES,
@@ -152,9 +152,9 @@ export class TwentyWinChallengeScheduler {
       };
 
       const log = await getBattleLog(player.playertag);
-      if (isFetchError(log)) {
+      if (isClashApiError(log)) {
         // Bad tag: back off for a while. Other errors: retry next tick.
-        if (log.statusCode === 404) await this.saveState(player.playertag, state, 60);
+        if (log.kind === 'notFound') await this.saveState(player.playertag, state, 60);
         return;
       }
 

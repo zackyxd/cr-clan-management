@@ -1,5 +1,5 @@
 import { pool } from '../../db.js';
-import { CR_API, isFetchError } from '../../api/CR_API.js';
+import { CR_API, isClashApiError } from '../../api/CR_API.js';
 import { NudgeSchedule } from './nudgeSchedule.js';
 import logger from '../../logger.js';
 
@@ -23,7 +23,7 @@ export async function buildAttackingLateInfo(guildId: string, discordId: string)
     if (linked.rows.length !== 1) return GENERIC_LATE_INFO;
 
     const player = await CR_API.getPlayer(linked.rows[0].playertag);
-    if (isFetchError(player) || !player?.clan?.tag) return GENERIC_LATE_INFO;
+    if (isClashApiError(player) || !player?.clan?.tag) return GENERIC_LATE_INFO;
 
     const clanRes = await pool.query(
       `SELECT clan_name, nudge_method, race_nudge_start_hour, race_nudge_start_minute,

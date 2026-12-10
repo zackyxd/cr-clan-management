@@ -16,7 +16,7 @@ const fixture = (endpoint: string) =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, endpoint, `${CLANTAG}.json`), 'utf-8'));
 
 type Race = ReturnType<typeof fixture>;
-const apiDown = { error: true as const, statusCode: 503, reason: 'Service unavailable', tag: CLANTAG };
+const apiDown = { error: true as const, kind: 'unavailable' as const, entity: 'clan' as const, reason: 'HTTP 503', tag: CLANTAG };
 
 /** The same race on the next war day: decks reset, period index moved on. */
 function nextDay(race: Race): Race {

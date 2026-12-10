@@ -1,3 +1,4 @@
+import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import {
   ActionRowBuilder,
   ChatInputCommandInteraction,
@@ -12,7 +13,7 @@ import { Command } from '../../types/Command.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
 import { pool } from '../../db.js';
 import fastq from 'fastq';
-import { CR_API, FetchError, isFetchError, PlayerResult } from '../../api/CR_API.js';
+import { CR_API, ClashApiError, isClashApiError, PlayerResult } from '../../api/CR_API.js';
 import { formatPlayerData } from '../../api/FORMAT_DATA.js';
 import { playerEmbedCache } from '../../cache/playerEmbedCache.js';
 import { makeCustomId } from '../../utils/customId.js';
@@ -78,7 +79,7 @@ const command: Command = {
     const queue = fastq.promise(fetchPlayerWorker, 5);
 
     // Add all playertags to queue and collect results
-    const results: (PlayerResult | FetchError)[] = await Promise.all(
+    const results: (PlayerResult | ClashApiError)[] = await Promise.all(
       playertagData.map((row) => queue.push(row.playertag)),
     );
 
@@ -132,19 +133,18 @@ const command: Command = {
           }
         }
       } else {
-        // player is a FetchError here
-        if (isFetchError(player)) {
-          if (player.embed) {
-            embedMap.set(player.tag ?? player.reason ?? 'unknown', player.embed);
-            const previousName = storedUsernames.get(player.tag) || 'Unknown';
-            select.addOptions(
-              new StringSelectMenuOptionBuilder()
-                .setLabel(`${previousName} (Banned)`)
-                .setDescription(player.tag || 'Unknown')
-                .setValue(player.tag ?? player.reason ?? 'unknown'),
-            );
-            if (!firstEmbed) firstEmbed = player.embed;
-          }
+        // player is a ClashApiError here
+        if (isClashApiError(player)) {
+          const errorEmbed = clashApiErrorEmbed(player);
+          embedMap.set(player.tag, errorEmbed);
+          const previousName = storedUsernames.get(player.tag) || 'Unknown';
+          select.addOptions(
+            new StringSelectMenuOptionBuilder()
+              .setLabel(`${previousName} (Banned)`)
+              .setDescription(player.tag || 'Unknown')
+              .setValue(player.tag),
+          );
+          if (!firstEmbed) firstEmbed = errorEmbed;
         }
       }
     }

@@ -1,7 +1,7 @@
 import { EmbedBuilder, Guild, GuildMember } from 'discord.js';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { CR_API, isFetchError, normalizeTag } from '../../api/CR_API.js';
+import { CR_API, isClashApiError, normalizeTag } from '../../api/CR_API.js';
 import { buildGetFamilyClans } from '../../sql_queries/clans.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
 import { readAveragesSheets, type AveragesEntry } from './averagesLookup.js';
@@ -279,7 +279,7 @@ async function detectColosseumWeeks(guildId: string, wantedLabels: Set<string>):
 
   for (const clan of familyRes.rows) {
     const log = await CR_API.getRiverRaceLog(clan.clantag);
-    if (isFetchError(log)) continue;
+    if (isClashApiError(log)) continue;
 
     const seenKeys = new Set<string>();
     for (const period of log.items) {

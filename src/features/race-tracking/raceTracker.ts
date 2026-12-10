@@ -12,7 +12,7 @@
 import type { PoolClient } from 'pg';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { CR_API, isFetchError, type Clan, type CurrentRiverRace } from '../../api/CR_API.js';
+import { CR_API, isClashApiError, type Clan, type CurrentRiverRace } from '../../api/CR_API.js';
 import {
   buildRaceAttacks,
   detectSeasonId,
@@ -93,12 +93,12 @@ interface EndingDay {
 async function performRefresh(clantag: string): Promise<RaceRefresh> {
   // 1. Fetch from the API. Nothing is written until every call has succeeded.
   const raceData = await CR_API.getCurrentRiverRace(clantag);
-  if (isFetchError(raceData)) {
+  if (isClashApiError(raceData)) {
     logger.error(`[Race Refresh] Failed to fetch current race for ${clantag}: ${raceData.reason}`);
     return { kind: 'apiUnavailable' };
   }
   const rrLog = await CR_API.getRiverRaceLog(clantag);
-  if (isFetchError(rrLog)) {
+  if (isClashApiError(rrLog)) {
     logger.error(`[Race Refresh] Failed to fetch river race log for ${clantag}: ${rrLog.reason}`);
     return { kind: 'apiUnavailable' };
   }
@@ -164,7 +164,7 @@ async function performRefresh(clantag: string): Promise<RaceRefresh> {
   let endedGuilds: EndedDayForGuild[] = [];
   if (ending) {
     const clan = await CR_API.getClan(clantag);
-    if (isFetchError(clan)) {
+    if (isClashApiError(clan)) {
       logger.error(`[Race Refresh - ${clantag}] Day ${ending.day} ended but the member list fetch failed; will retry`);
       return { kind: 'apiUnavailable' };
     }

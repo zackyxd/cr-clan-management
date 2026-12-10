@@ -6,7 +6,7 @@
  */
 
 import { pool } from '../../db.js';
-import { CR_API, isFetchError } from '../../api/CR_API.js';
+import { CR_API, isClashApiError } from '../../api/CR_API.js';
 import type { Clan, CurrentRiverRace, CurrentRiverRaceLogResult } from '../../api/CR_API.js';
 import type { RaceAttacksData, RaceHistoryData, RaceStatsData } from './types.js';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';
@@ -122,7 +122,7 @@ export async function getRaceAttacksResult(
   warWeek: number,
 ): Promise<RaceAttacksResult> {
   const clanData = await CR_API.getClan(raceData.clan.tag);
-  if (isFetchError(clanData)) {
+  if (isClashApiError(clanData)) {
     logger.error(`[getRaceAttacks] Failed to fetch clan data for ${raceData.clan.tag}: ${clanData.reason}`);
     return { kind: 'apiUnavailable' };
   }
@@ -656,7 +656,7 @@ export async function getLinkedPlayers(guildId: string, playertags: string[]): P
 }
 
 export function detectSeasonId(rrLog: CurrentRiverRaceLogResult, raceData: CurrentRiverRace): number | null {
-  if (isFetchError(rrLog) || rrLog.items.length === 0) {
+  if (isClashApiError(rrLog) || rrLog.items.length === 0) {
     return null;
   }
 
@@ -730,10 +730,10 @@ export async function postRacePingsToChannels(
   // Collect all player data and their associated clans
   for (const tag of playertags) {
     const battleLog = await CR_API.getBattleLog(tag);
-    if (isFetchError(battleLog)) continue;
+    if (isClashApiError(battleLog)) continue;
 
     const player = await CR_API.getPlayer(tag);
-    if (isFetchError(player)) continue;
+    if (isClashApiError(player)) continue;
 
     const clansApplicable = new Set<string>();
 

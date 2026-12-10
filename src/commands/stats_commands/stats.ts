@@ -10,7 +10,7 @@ import { Command } from '../../types/Command.js';
 import { makeCustomId } from '../../utils/customId.js';
 import { buildPreviewEmbeds, computeAverageRoleChanges } from '../../features/stats/averageRoles.js';
 import { checkPerms } from '../../utils/checkPermissions.js';
-import { normalizeTag, getPlayer, isFetchError, CR_API, type RiverRaceLogSuccess } from '../../api/CR_API.js';
+import { normalizeTag, getPlayer, isClashApiError, CR_API, type RiverRaceLogSuccess } from '../../api/CR_API.js';
 import { pool } from '../../db.js';
 import {
   getAuthenticatedSheetsClient,
@@ -1265,7 +1265,7 @@ async function resolvePlayerInput(
 
     const tag = res.rows[0].playertag;
     const player = await getPlayer(tag);
-    if (isFetchError(player)) {
+    if (isClashApiError(player)) {
       return { error: `❌ Could not fetch player info for \`${tag}\`.` };
     }
     return { tag, name: player.name };
@@ -1275,7 +1275,7 @@ async function resolvePlayerInput(
       return { error: `❌ Invalid input \`${input}\`. Provide a player tag (\`#ABC123\`) or @mention.` };
     }
     const player = await getPlayer(tag);
-    if (isFetchError(player)) {
+    if (isClashApiError(player)) {
       return { error: `❌ Could not find player \`${tag}\`. Check the tag and try again.` };
     }
     return { tag, name: player.name };
@@ -1459,7 +1459,7 @@ const command: Command = {
 
         for (const familyClan of familyClans) {
           const rrLogAPI = await CR_API.getRiverRaceLog(familyClan.clantag);
-          if (isFetchError(rrLogAPI)) {
+          if (isClashApiError(rrLogAPI)) {
             noDataClans.push(familyClan.abbreviation || familyClan.clan_name || familyClan.clantag);
             continue;
           }

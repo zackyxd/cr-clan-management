@@ -1,6 +1,6 @@
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { getCurrentRiverRace, getRiverRaceLog, getPlayer, isFetchError, normalizeTag } from '../../api/CR_API.js';
+import { getCurrentRiverRace, getRiverRaceLog, getPlayer, isClashApiError, normalizeTag } from '../../api/CR_API.js';
 import {
   colToLetter,
   getAuthenticatedSheetsClient,
@@ -197,7 +197,7 @@ async function backfillRosteredNamesToAverages(
   for (let i = 0; i < missingTags.length; i++) {
     const tag = missingTags[i];
     const player = players[i];
-    if (isFetchError(player)) continue;
+    if (isClashApiError(player)) continue;
     appendCount++;
     const rowNumber = existingRows.length + appendCount + 1;
     const linkedDiscord = linkedDiscordIds.get(tag) ?? '';
@@ -250,7 +250,7 @@ async function collectParticipants(
 
     const clanLeague = getLeagueFromTrophies(clan.clan_trophies);
 
-    if (isFetchError(log)) {
+    if (isClashApiError(log)) {
       logger.warn(`[availableSheet] Failed to fetch race log for ${clan.clantag}: ${log.reason}`);
     } else {
       const recentItems = log.items.slice(0, AVAILABLE_SHEET_WEEKS_LOOKBACK);
@@ -289,7 +289,7 @@ async function collectParticipants(
       }
     }
 
-    if (isFetchError(currentRace)) {
+    if (isClashApiError(currentRace)) {
       logger.warn(`[availableSheet] Failed to fetch current race for ${clan.clantag}: ${currentRace.reason}`);
       continue;
     }

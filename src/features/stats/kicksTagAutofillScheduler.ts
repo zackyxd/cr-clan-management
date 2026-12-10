@@ -1,7 +1,7 @@
 import { sheets_v4 } from 'googleapis';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { getClan, isFetchError, normalizeTag } from '../../api/CR_API.js';
+import { getClan, isClashApiError, normalizeTag } from '../../api/CR_API.js';
 import { colToLetter, getAuthenticatedSheetsClient } from './statsUtil.js';
 import { isGuildStatsCommandRunning } from '../../commands/stats_commands/stats.js';
 
@@ -108,7 +108,7 @@ export class KicksTagAutofillScheduler {
       if (!clanTag) continue;
 
       const clanData = await getClan(clanTag);
-      if (isFetchError(clanData)) {
+      if (isClashApiError(clanData)) {
         logger.warn(`Skipping kicks autofill for ${league} ${abbrev} in guild ${guildId}: clan fetch failed`);
         continue;
       }

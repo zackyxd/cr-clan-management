@@ -11,8 +11,9 @@ describe('Linking logic', () => {
   const guildId = '555';
   const discordId = '5318008';
   const discordId2 = '8008';
-  const playertag = 'J20Y2QG0Y';
-  const playertag2 = '2VJ9PL9UG';
+  // Players with recorded fixtures (src/api/fixtures/getPlayer); tests use the fixture transport.
+  const playertag = '8JJJ0YLJ';
+  const playertag2 = '8JQV8PR0Q';
   const faketag = 'AAAAAAA';
 
   beforeEach(async () => {
