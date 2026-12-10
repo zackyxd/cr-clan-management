@@ -11,7 +11,7 @@ import { InviteScheduler } from './features/clan-invites/scheduler.js';
 import { NudgeTrackingScheduler } from './features/race-tracking/nudgeScheduler.js';
 import { AttacksTrackingScheduler } from './features/race-tracking/attacksScheduler.js';
 import { DailyResetScheduler } from './features/race-tracking/dailyResetScheduler.js';
-import { setDiscordClient } from './features/race-tracking/service.js';
+import { registerWarDayEndedHandlers } from './features/race-tracking/warDayEndedHandlers.js';
 import { EmojiManager } from './services/EmojiManager.js';
 import { startClanActivityScheduler } from './features/clan-logs/index.js';
 import { KicksTagAutofillScheduler } from './features/stats/kicksTagAutofillScheduler.js';
@@ -86,8 +86,8 @@ client.once(Events.ClientReady, async (c) => {
     type: ActivityType.Watching,
   });
 
-  // Set Discord client for race tracking service
-  setDiscordClient(c);
+  // Post day summaries and reset custom nudge messages whenever a war day ends
+  registerWarDayEndedHandlers(c);
 
   // Initialize emoji manager
   try {

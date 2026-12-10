@@ -2,7 +2,8 @@ import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags } from '
 import { normalizeTag } from '../../api/CR_API.js';
 import { pool } from '../../db.js';
 import { Command } from '../../types/Command.js';
-import { getRaceAttacks, initializeOrUpdateRace } from '../../features/race-tracking/index.js';
+import { getRaceAttacksResult } from '../../features/race-tracking/index.js';
+import { refreshRace } from '../../features/race-tracking/raceTracker.js';
 import { buildAttacksEmbed } from '../../features/race-tracking/embedBuilders.js';
 
 const command: Command = {
@@ -29,21 +30,25 @@ const command: Command = {
 
     const fixedClantag = clanRes.rows.length > 0 ? clanRes.rows[0].clantag : normalizedTag;
 
-    const result = await initializeOrUpdateRace(fixedClantag);
-    if (!result) {
+    const refresh = await refreshRace(fixedClantag);
+    if (refresh.kind === 'apiUnavailable') {
       await interaction.editReply('❌ Failed to fetch race data. Please try again later.');
       return;
     }
 
-    const { raceId, raceData, seasonId, warWeek, endTime } = result;
-    const attacksData = await getRaceAttacks(guild.id, raceId, raceData, seasonId, warWeek);
-    if (!attacksData) {
+    const { raceId, raceData, seasonId, warWeek, endTime } = refresh.race;
+    const attacks = await getRaceAttacksResult(guild.id, raceId, raceData, seasonId, warWeek);
+    if (attacks.kind === 'apiUnavailable') {
       await interaction.editReply('❌ Failed to fetch attacks data. Please try again later.');
+      return;
+    }
+    if (attacks.kind === 'none') {
+      await interaction.editReply(`ℹ️ No active players found in ${raceData.clan.name}'s race.`);
       return;
     }
 
     // Build and send embed
-    const embed = await buildAttacksEmbed(guild.id, attacksData, raceData, endTime, false);
+    const embed = await buildAttacksEmbed(guild.id, attacks.data, raceData, endTime, false);
     await interaction.editReply({ embeds: [embed] });
   },
 };

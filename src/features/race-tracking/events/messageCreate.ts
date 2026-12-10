@@ -45,7 +45,7 @@ async function markFromRoleMention(message: Message, guildId: string, type: Role
   );
 
   if (!alreadySentToday) {
-    await postRacePingsToChannels(guildId, playertags, type, undefined, message.url);
+    await postRacePingsToChannels(message.client, guildId, playertags, type, undefined, message.url);
   }
 
   return { ok: true, alreadySentToday };

@@ -58,7 +58,7 @@ const command: Command = {
 
     // Send pings to clan channels only if not already sent today
     if (!alreadySentToday) {
-      await postRacePingsToChannels(guild.id, playertags, 'replace', messages);
+      await postRacePingsToChannels(interaction.client, guild.id, playertags, 'replace', messages);
     }
 
     await interaction.editReply({

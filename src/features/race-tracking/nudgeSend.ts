@@ -8,7 +8,8 @@
 import { Client, MessageFlags, TextChannel } from 'discord.js';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { getRaceAttacksResult, initializeOrUpdateRace, periodTypeMap } from './service.js';
+import { getRaceAttacksResult, periodTypeMap } from './service.js';
+import { refreshRace } from './raceTracker.js';
 import { buildNudgeComponents, getNudgeMessage, trackNudge } from './nudgeHelper.js';
 import { NudgeSchedule, type NudgePosition, type NudgeSettings } from './nudgeSchedule.js';
 
@@ -57,8 +58,9 @@ export async function sendNudge(
   const guild = channel.guild;
 
   // Fresh race data first: an API outage must not leave the channel without a nudge.
-  const race = await initializeOrUpdateRace(clan.clantag);
-  if (!race) return { kind: 'apiUnavailable' };
+  const refresh = await refreshRace(clan.clantag);
+  if (refresh.kind === 'apiUnavailable') return { kind: 'apiUnavailable' };
+  const race = refresh.race;
 
   const period = periodTypeMap[race.raceData.periodType];
   if (period === 'Training') return { kind: 'trainingDay' };

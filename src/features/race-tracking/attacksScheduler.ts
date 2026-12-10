@@ -9,7 +9,7 @@
 import { Client } from 'discord.js';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { initializeOrUpdateRace } from './service.js';
+import { refreshRace } from './raceTracker.js';
 import cron from 'node-cron';
 
 export class AttacksTrackingScheduler {
@@ -100,16 +100,9 @@ export class AttacksTrackingScheduler {
           }
 
           // Update race data once per clan (shared across guilds)
-          const updateResult = await initializeOrUpdateRace(clan.clantag);
-          if (!updateResult) {
-            logger.warn(`Failed to update race for ${clan.clan_name} (${clan.clantag})`);
-            // Switched the if statement
-            // updatedCount++;
-            // const guildsTracking =
-            //   clan.tracking_guilds.length > 1 ? ` (tracked by ${clan.tracking_guilds.length} guilds)` : '';
-            // logger.info(
-            //   `Updated race for ${clan.clan_name} (${clan.clantag}): Day ${updateResult.warDay}, Week ${updateResult.warWeek}${guildsTracking}`,
-            // );
+          const refresh = await refreshRace(clan.clantag);
+          if (refresh.kind === 'apiUnavailable') {
+            logger.warn(`Failed to update race for ${clan.clan_name} (${clan.clantag}): CR API unavailable`);
           }
         } catch (error) {
           logger.error(`Error updating race for ${clan.clan_name} (${clan.clantag}):`, error);

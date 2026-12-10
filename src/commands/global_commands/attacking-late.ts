@@ -56,7 +56,7 @@ const command: Command = {
 
     // Send pings to clan channels only if not already sent today
     if (!alreadySentToday) {
-      await postRacePingsToChannels(guild.id, playertags, 'late', messages);
+      await postRacePingsToChannels(interaction.client, guild.id, playertags, 'late', messages);
     }
 
     const lateInfo = await buildAttackingLateInfo(guild.id, interaction.user.id);

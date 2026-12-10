@@ -2,7 +2,8 @@ import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags } from '
 import { normalizeTag } from '../../api/CR_API.js';
 import { pool } from '../../db.js';
 import { Command } from '../../types/Command.js';
-import { getRaceStats, initializeOrUpdateRace } from '../../features/race-tracking/service.js';
+import { getRaceStats } from '../../features/race-tracking/service.js';
+import { refreshRace } from '../../features/race-tracking/raceTracker.js';
 import { buildRaceEmbed } from '../../features/race-tracking/embedBuilders.js';
 
 const command: Command = {
@@ -29,13 +30,13 @@ const command: Command = {
 
     const fixedClantag = clanRes.rows.length > 0 ? clanRes.rows[0].clantag : normalizedTag;
 
-    const result = await initializeOrUpdateRace(fixedClantag);
-    if (!result) {
+    const refresh = await refreshRace(fixedClantag);
+    if (refresh.kind === 'apiUnavailable') {
       await interaction.editReply('❌ Failed to fetch race data. Please try again later.');
       return;
     }
 
-    const { raceData, seasonId, warDay, warWeek, endTime } = result;
+    const { raceData, seasonId, warDay, warWeek, endTime } = refresh.race;
     const stats = getRaceStats(guild.id, raceData);
 
     if (!stats) {

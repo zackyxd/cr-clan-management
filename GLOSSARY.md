@@ -9,6 +9,14 @@ Domain language for the CR Management bot. Use these names in code, commits, and
 - **War-day boundary**: 09:00 UTC. A war day ends and the next begins at this time. It is a fixed constant and is not read from the race's `end_time`.
 - **Boat completed / past the finish line**: the clan has reached 10,000 fame on a war day. Nudges stop for that day. This doesn't apply in the colosseum, where fame keeps adding up.
 
+- **Race refresh**: fetch a clan's current river race from the CR API and bring its `river_races` row up to date. Any caller can trigger one: the attacks scheduler, `/race`, `/attacks`, or a nudge. All of the API data a refresh needs is fetched before anything is written. If any fetch fails, the refresh returns `apiUnavailable` and writes nothing, so the next refresh retries.
+- **War day ended (rollover)**: a refresh notices that the war day it last stored is over. That happens either because the day changed within a race or because a new race/week began. Both cases are the same event. The tracker saves a **day snapshot** for each guild tracking the clan, marks the day processed (`end_time`), and then notifies the war-day-ended handlers registered at startup:
+  - the staff **day summary**
+  - the custom nudge message reset
+
+  Only war or colosseum days 1–4 can end, and each one ends at most once. Training days, and the in-between payload the API can serve after day 4, never end with a snapshot.
+- **Day snapshot**: the frozen record of a finished war day for one guild: who had attacks left and the race standings. `/view-snapshot` shows it, and the day summary is built from the same data.
+
 ## Nudges
 
 - **Nudge**: a message in a clan's nudge channel that pings the players who still have attacks left today. A nudge is **automatic** (sent by the scheduler) or **manual** (sent by staff with `/nudge`).

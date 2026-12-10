@@ -71,7 +71,7 @@ export class RaceTrackingInteractionRouter {
         // Only send ping message if not already sent today
         if (!alreadySentToday) {
           const playertags = selectRes.rows.map((row) => row.playertag).filter((tag) => tag);
-          postRacePingsToChannels(guildId, playertags, 'replace').catch((err) =>
+          postRacePingsToChannels(interaction.client, guildId, playertags, 'replace').catch((err) =>
             console.error('Error posting race pings after toggling replace me:', err),
           );
         }
@@ -143,7 +143,7 @@ export class RaceTrackingInteractionRouter {
         // Only send ping message if not already sent today
         if (!alreadySentToday) {
           const playertags = selectRes.rows.map((row) => row.playertag).filter((tag) => tag);
-          postRacePingsToChannels(guildId, playertags, 'late').catch((err) =>
+          postRacePingsToChannels(interaction.client, guildId, playertags, 'late').catch((err) =>
             console.error('Error posting race pings after toggling attacking late:', err),
           );
         }
