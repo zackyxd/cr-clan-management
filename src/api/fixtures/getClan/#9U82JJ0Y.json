@@ -1,0 +1,923 @@
+{
+  "tag": "#9U82JJ0Y",
+  "name": "TheAddictedOnes",
+  "type": "closed",
+  "description": "The #1 US War Clan In History 🇺🇸Apply 💬 discord.gg/afam ✨CWstats.com✨",
+  "badgeId": 16000139,
+  "clanScore": 138953,
+  "clanWarTrophies": 11000,
+  "location": {
+    "id": 57000249,
+    "name": "United States",
+    "isCountry": true,
+    "countryCode": "US"
+  },
+  "requiredTrophies": 10000,
+  "donationsPerWeek": 10810,
+  "clanChestStatus": "inactive",
+  "clanChestLevel": 1,
+  "clanChestMaxLevel": 0,
+  "members": 69,
+  "memberList": [
+    {
+      "tag": "#UYVU9VG8Q",
+      "name": "Paragon",
+      "role": "member",
+      "lastSeen": "20260627T223857.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 1,
+      "previousClanRank": 1,
+      "donations": 184,
+      "donationsReceived": 120,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#8U0208QJ",
+      "name": "Vatt'ghern",
+      "role": "member",
+      "lastSeen": "20260626T072031.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 2,
+      "previousClanRank": 2,
+      "donations": 8,
+      "donationsReceived": 40,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#908G2CQPL",
+      "name": "Benjoh",
+      "role": "member",
+      "lastSeen": "20260627T230008.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 3,
+      "previousClanRank": 3,
+      "donations": 54,
+      "donationsReceived": 120,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#YYU2PCPJR",
+      "name": "pumpkin",
+      "role": "member",
+      "lastSeen": "20260627T222700.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 4,
+      "previousClanRank": 4,
+      "donations": 998,
+      "donationsReceived": 520,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2UPGQU2LU",
+      "name": "Vortex ǀ 渦 ✨",
+      "role": "member",
+      "lastSeen": "20260627T195800.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 5,
+      "previousClanRank": 5,
+      "donations": 118,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#PLP9RJGJY",
+      "name": "1989 BAMF",
+      "role": "member",
+      "lastSeen": "20260627T231632.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 6,
+      "previousClanRank": 6,
+      "donations": 322,
+      "donationsReceived": 240,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#88Q2YJ2Y",
+      "name": "caveman13",
+      "role": "member",
+      "lastSeen": "20260627T214033.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 7,
+      "previousClanRank": 7,
+      "donations": 757,
+      "donationsReceived": 600,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2YYUCG2JV",
+      "name": "Anthony",
+      "role": "member",
+      "lastSeen": "20260627T220647.000Z",
+      "expLevel": 0,
+      "trophies": 13770,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 8,
+      "previousClanRank": 8,
+      "donations": 10,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#UGJV8JC",
+      "name": "Stnwl Jksn",
+      "role": "member",
+      "lastSeen": "20260627T232517.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 9,
+      "previousClanRank": 19,
+      "donations": 245,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#8UV9CPL2V",
+      "name": "Torre the Great",
+      "role": "member",
+      "lastSeen": "20260627T231825.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 10,
+      "previousClanRank": 13,
+      "donations": 436,
+      "donationsReceived": 640,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#JLC8J0V20",
+      "name": "DJQ",
+      "role": "member",
+      "lastSeen": "20260627T230831.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 11,
+      "previousClanRank": 25,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#VC8J28YQ",
+      "name": "BRG I✨Lukas❄️",
+      "role": "member",
+      "lastSeen": "20260627T230726.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 12,
+      "previousClanRank": 20,
+      "donations": 386,
+      "donationsReceived": 320,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#RPVLC0280",
+      "name": "EvoPooh",
+      "role": "member",
+      "lastSeen": "20260627T224030.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 13,
+      "previousClanRank": 22,
+      "donations": 134,
+      "donationsReceived": 200,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#9UG0PURV",
+      "name": "hess",
+      "role": "member",
+      "lastSeen": "20260627T221657.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 14,
+      "previousClanRank": 9,
+      "donations": 209,
+      "donationsReceived": 440,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#JVJRCUJ",
+      "name": "Kaiser™️",
+      "role": "member",
+      "lastSeen": "20260627T215915.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 15,
+      "previousClanRank": 23,
+      "donations": 154,
+      "donationsReceived": 200,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#8UQRG928U",
+      "name": "<c3>ALEDOKAMPOS",
+      "role": "member",
+      "lastSeen": "20260627T213333.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 16,
+      "previousClanRank": 11,
+      "donations": 240,
+      "donationsReceived": 440,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#8J0U28JG",
+      "name": "Pablo",
+      "role": "member",
+      "lastSeen": "20260627T212911.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 17,
+      "previousClanRank": 14,
+      "donations": 354,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#8QVRCYC8",
+      "name": "GlockWork83",
+      "role": "member",
+      "lastSeen": "20260627T212153.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 18,
+      "previousClanRank": 30,
+      "donations": 138,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#908JRRCYQ",
+      "name": "TheeSimulacrum",
+      "role": "member",
+      "lastSeen": "20260627T204813.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 19,
+      "previousClanRank": 15,
+      "donations": 126,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#L0UPY2YUG",
+      "name": "⚡️Daking⚡️",
+      "role": "member",
+      "lastSeen": "20260627T201141.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 20,
+      "previousClanRank": 21,
+      "donations": 232,
+      "donationsReceived": 320,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2UCP9RC2",
+      "name": "airwolf13",
+      "role": "member",
+      "lastSeen": "20260627T195703.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 21,
+      "previousClanRank": 18,
+      "donations": 146,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2JPUYG2U",
+      "name": "Mels",
+      "role": "member",
+      "lastSeen": "20260627T195410.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 22,
+      "previousClanRank": 31,
+      "donations": 67,
+      "donationsReceived": 120,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#90QGCGR08",
+      "name": "arthur",
+      "role": "member",
+      "lastSeen": "20260627T191829.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 23,
+      "previousClanRank": 33,
+      "donations": 72,
+      "donationsReceived": 160,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2V9QPG9V",
+      "name": "AM❤️THE TANK!",
+      "role": "member",
+      "lastSeen": "20260627T184109.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 24,
+      "previousClanRank": 32,
+      "donations": 146,
+      "donationsReceived": 120,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#8LLQL80G",
+      "name": "NIPOFPLATINUM",
+      "role": "member",
+      "lastSeen": "20260627T155646.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 25,
+      "previousClanRank": 28,
+      "donations": 26,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#JV9Q80RCV",
+      "name": "BEASTMODE",
+      "role": "member",
+      "lastSeen": "20260627T154834.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 26,
+      "previousClanRank": 0,
+      "donations": 0,
+      "donationsReceived": 40,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2J02VURP",
+      "name": "Dawson27",
+      "role": "member",
+      "lastSeen": "20260627T152412.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 27,
+      "previousClanRank": 24,
+      "donations": 444,
+      "donationsReceived": 400,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#9L992LRRV",
+      "name": "Lobo",
+      "role": "member",
+      "lastSeen": "20260627T150346.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 28,
+      "previousClanRank": 29,
+      "donations": 126,
+      "donationsReceived": 480,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#9QUVUL2LL",
+      "name": "Captain Levi",
+      "role": "member",
+      "lastSeen": "20260627T125027.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 29,
+      "previousClanRank": 26,
+      "donations": 264,
+      "donationsReceived": 360,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2L2C8LRR",
+      "name": "Sardaukar",
+      "role": "member",
+      "lastSeen": "20260627T124855.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 30,
+      "previousClanRank": 27,
+      "donations": 158,
+      "donationsReceived": 360,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#YGJ8UR8V",
+      "name": "Btwags",
+      "role": "member",
+      "lastSeen": "20260627T115948.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 31,
+      "previousClanRank": 12,
+      "donations": 108,
+      "donationsReceived": 40,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#92P8VJCV",
+      "name": "NBK",
+      "role": "leader",
+      "lastSeen": "20260627T053631.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 32,
+      "previousClanRank": 17,
+      "donations": 119,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#PCVG2PRRJ",
+      "name": "Alex",
+      "role": "member",
+      "lastSeen": "20260627T052442.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 33,
+      "previousClanRank": 10,
+      "donations": 0,
+      "donationsReceived": 40,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#28LGVP22C",
+      "name": "noob",
+      "role": "member",
+      "lastSeen": "20260627T000339.000Z",
+      "expLevel": 0,
+      "trophies": 14000,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 34,
+      "previousClanRank": 16,
+      "donations": 18,
+      "donationsReceived": 80,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#LQ20VGY",
+      "name": "AM ⚡️ HAZ",
+      "role": "member",
+      "lastSeen": "20260627T142152.000Z",
+      "expLevel": 0,
+      "trophies": 13714,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 35,
+      "previousClanRank": 34,
+      "donations": 67,
+      "donationsReceived": 200,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#UPJU8YUPP",
+      "name": "LazyG",
+      "role": "member",
+      "lastSeen": "20260627T184223.000Z",
+      "expLevel": 0,
+      "trophies": 13705,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 36,
+      "previousClanRank": 35,
+      "donations": 72,
+      "donationsReceived": 680,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#U92C8U92",
+      "name": "Sir John",
+      "role": "member",
+      "lastSeen": "20260627T201154.000Z",
+      "expLevel": 0,
+      "trophies": 13688,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 37,
+      "previousClanRank": 36,
+      "donations": 276,
+      "donationsReceived": 440,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#RCQ99GPJ",
+      "name": "Inferno",
+      "role": "member",
+      "lastSeen": "20260627T132838.000Z",
+      "expLevel": 0,
+      "trophies": 13604,
+      "arena": {
+        "id": 54000144,
+        "name": "Spirit Square",
+        "rawName": "Arena_L18"
+      },
+      "clanRank": 38,
+      "previousClanRank": 37,
+      "donations": 120,
+      "donationsReceived": 200,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#YQU0029C8",
+      "name": "Hog❤️Miners",
+      "role": "coLeader",
+      "lastSeen": "20260627T160536.000Z",
+      "expLevel": 0,
+      "trophies": 13287,
+      "arena": {
+        "id": 54000143,
+        "name": "Little Prince's Tavern",
+        "rawName": "Arena_L17"
+      },
+      "clanRank": 39,
+      "previousClanRank": 38,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#QJ8R9YUV8",
+      "name": "relyk",
+      "role": "member",
+      "lastSeen": "20260627T165649.000Z",
+      "expLevel": 0,
+      "trophies": 13215,
+      "arena": {
+        "id": 54000143,
+        "name": "Little Prince's Tavern",
+        "rawName": "Arena_L17"
+      },
+      "clanRank": 40,
+      "previousClanRank": 39,
+      "donations": 262,
+      "donationsReceived": 360,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#208QY20P",
+      "name": "Dragon King",
+      "role": "member",
+      "lastSeen": "20260627T020512.000Z",
+      "expLevel": 0,
+      "trophies": 13167,
+      "arena": {
+        "id": 54000143,
+        "name": "Little Prince's Tavern",
+        "rawName": "Arena_L17"
+      },
+      "clanRank": 41,
+      "previousClanRank": 40,
+      "donations": 518,
+      "donationsReceived": 400,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#U00RQC20Y",
+      "name": "Recon❤️Noppi",
+      "role": "member",
+      "lastSeen": "20260627T192254.000Z",
+      "expLevel": 0,
+      "trophies": 13023,
+      "arena": {
+        "id": 54000143,
+        "name": "Little Prince's Tavern",
+        "rawName": "Arena_L17"
+      },
+      "clanRank": 42,
+      "previousClanRank": 41,
+      "donations": 409,
+      "donationsReceived": 200,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2GPLY2CLR",
+      "name": "★ NITRO ★",
+      "role": "member",
+      "lastSeen": "20260627T020132.000Z",
+      "expLevel": 0,
+      "trophies": 12908,
+      "arena": {
+        "id": 54000142,
+        "name": "Ultimate Clash Pit",
+        "rawName": "Arena_L16"
+      },
+      "clanRank": 43,
+      "previousClanRank": 42,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#Y2L2UU99",
+      "name": "TAO I Ruben",
+      "role": "member",
+      "lastSeen": "20260627T224937.000Z",
+      "expLevel": 0,
+      "trophies": 12756,
+      "arena": {
+        "id": 54000142,
+        "name": "Ultimate Clash Pit",
+        "rawName": "Arena_L16"
+      },
+      "clanRank": 44,
+      "previousClanRank": 43,
+      "donations": 154,
+      "donationsReceived": 290,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#Q008V00U",
+      "name": "carmine",
+      "role": "member",
+      "lastSeen": "20260627T222628.000Z",
+      "expLevel": 0,
+      "trophies": 12704,
+      "arena": {
+        "id": 54000142,
+        "name": "Ultimate Clash Pit",
+        "rawName": "Arena_L16"
+      },
+      "clanRank": 45,
+      "previousClanRank": 44,
+      "donations": 452,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#20R0U0JQ8",
+      "name": "memo",
+      "role": "member",
+      "lastSeen": "20260627T225021.000Z",
+      "expLevel": 0,
+      "trophies": 12544,
+      "arena": {
+        "id": 54000142,
+        "name": "Ultimate Clash Pit",
+        "rawName": "Arena_L16"
+      },
+      "clanRank": 46,
+      "previousClanRank": 45,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#GJJUGU2Y8",
+      "name": "<c4>fakedoobie",
+      "role": "member",
+      "lastSeen": "20260626T185920.000Z",
+      "expLevel": 0,
+      "trophies": 12301,
+      "arena": {
+        "id": 54000141,
+        "name": "Magic Academy",
+        "rawName": "Arena_L15"
+      },
+      "clanRank": 47,
+      "previousClanRank": 47,
+      "donations": 44,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#CUJQJ9L0G",
+      "name": "奧利佛",
+      "role": "coLeader",
+      "lastSeen": "20260627T141847.000Z",
+      "expLevel": 0,
+      "trophies": 10968,
+      "arena": {
+        "id": 54000130,
+        "name": "Royal Road",
+        "rawName": "Arena_L12"
+      },
+      "clanRank": 48,
+      "previousClanRank": 0,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#92Y0QGVR",
+      "name": "TAO I Redman",
+      "role": "member",
+      "lastSeen": "20260627T210602.000Z",
+      "expLevel": 0,
+      "trophies": 10000,
+      "arena": {
+        "id": 54000117,
+        "name": "Lumberlove Cabin",
+        "rawName": "Arena_L11"
+      },
+      "clanRank": 49,
+      "previousClanRank": 48,
+      "donations": 238,
+      "donationsReceived": 400,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#JCQU0V8Q8",
+      "name": "❤️Sophia❤️",
+      "role": "coLeader",
+      "lastSeen": "20260626T064835.000Z",
+      "expLevel": 0,
+      "trophies": 8063,
+      "arena": {
+        "id": 54000018,
+        "name": "Clash Fest",
+        "rawName": "Arena_L7"
+      },
+      "clanRank": 50,
+      "previousClanRank": 49,
+      "donations": 108,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    }
+  ]
+}

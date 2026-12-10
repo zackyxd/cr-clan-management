@@ -26,6 +26,7 @@ import { PROTECTED_RANGE_ADMIN_EMAILS } from '../../config/constants.js';
 import { type ClanHeaderTheme, resolveClanHeaderThemes } from '../../features/stats/clanHeaderColors.js';
 import { refreshAvailableSheet } from '../../features/stats/availableSheet.js';
 import { buildL2WSheet } from '../../features/stats/l2wSheet.js';
+import { finishStatsRun, isStatsRunActive, tryStartStatsRun } from '../../features/stats/statsRunLock.js';
 import {
   buildUpsertL2WPlayer,
   buildRemoveL2WPlayerAllLeagues,
@@ -1284,15 +1285,6 @@ async function resolvePlayerInput(
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-const runningGuilds = new Set<string>();
-
-// Lets the sheet-writing schedulers (cur-clan/kicks autofill) back off while a /stats
-// command is actively writing to the same spreadsheet, since concurrent writes make
-// transient Google Sheets 503s more likely.
-export function isGuildStatsCommandRunning(guildId: string): boolean {
-  return runningGuilds.has(guildId);
-}
-
 const command: Command = {
   data: new SlashCommandBuilder()
     .setName('stats')
@@ -1387,7 +1379,7 @@ const command: Command = {
       return;
     }
 
-    if (runningGuilds.has(guild.id)) {
+    if (isStatsRunActive(guild.id)) {
       await interaction.reply({
         content: '⏳ A stats command is already running. Please wait for it to finish.',
         flags: MessageFlags.Ephemeral,
@@ -1404,7 +1396,11 @@ const command: Command = {
     });
     if (!allowed) return;
 
-    runningGuilds.add(guild.id);
+    // Claim after the permission check's await: another /stats may have started meanwhile.
+    if (!tryStartStatsRun(guild.id)) {
+      await interaction.editReply({ content: '⏳ A stats command is already running. Please wait for it to finish.' });
+      return;
+    }
     try {
       if (subcommand === 'update-scores') {
         const sheets = await getAuthenticatedSheetsClient();
@@ -2382,7 +2378,7 @@ const command: Command = {
         await interaction.editReply({ content: '', embeds, components: [confirmRow] });
       }
     } finally {
-      runningGuilds.delete(guild.id);
+      finishStatsRun(guild.id);
     }
   },
 };

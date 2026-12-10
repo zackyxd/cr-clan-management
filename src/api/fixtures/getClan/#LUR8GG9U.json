@@ -1,0 +1,167 @@
+{
+  "tag": "#LUR8GG9U",
+  "name": "Addicted 2 L2W",
+  "type": "inviteOnly",
+  "description": "Abusing the most skillful way to play the game. TheAddictedOnes clan family. 🇺🇸🌎 Apply via Discord- Discord.gg/AFAM",
+  "badgeId": 16000139,
+  "clanScore": 44208,
+  "clanWarTrophies": 1933,
+  "location": {
+    "id": 57000249,
+    "name": "United States",
+    "isCountry": true,
+    "countryCode": "US"
+  },
+  "requiredTrophies": 7000,
+  "donationsPerWeek": 24,
+  "clanChestStatus": "inactive",
+  "clanChestLevel": 1,
+  "clanChestMaxLevel": 0,
+  "members": 8,
+  "memberList": [
+    {
+      "tag": "#29GG29C",
+      "name": "MT FER",
+      "role": "member",
+      "lastSeen": "20260619T092441.000Z",
+      "expLevel": 0,
+      "trophies": 12643,
+      "arena": {
+        "id": 54000142,
+        "name": "Ultimate Clash Pit",
+        "rawName": "Arena_L16"
+      },
+      "clanRank": 1,
+      "previousClanRank": 1,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#2PGU0QGL",
+      "name": "JRowdY",
+      "role": "leader",
+      "lastSeen": "20260624T015852.000Z",
+      "expLevel": 0,
+      "trophies": 12562,
+      "arena": {
+        "id": 54000142,
+        "name": "Ultimate Clash Pit",
+        "rawName": "Arena_L16"
+      },
+      "clanRank": 2,
+      "previousClanRank": 2,
+      "donations": 0,
+      "donationsReceived": 16,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#YG0R2RQY",
+      "name": "VIINCENTT",
+      "role": "member",
+      "lastSeen": "20260614T195402.000Z",
+      "expLevel": 0,
+      "trophies": 12411,
+      "arena": {
+        "id": 54000141,
+        "name": "Magic Academy",
+        "rawName": "Arena_L15"
+      },
+      "clanRank": 3,
+      "previousClanRank": 3,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#JJL0QGG9L",
+      "name": "Bomboclat",
+      "role": "member",
+      "lastSeen": "20260627T230949.000Z",
+      "expLevel": 0,
+      "trophies": 12370,
+      "arena": {
+        "id": 54000141,
+        "name": "Magic Academy",
+        "rawName": "Arena_L15"
+      },
+      "clanRank": 4,
+      "previousClanRank": 4,
+      "donations": 8,
+      "donationsReceived": 8,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#8Q8G080UG",
+      "name": "jonah❤️hog",
+      "role": "member",
+      "lastSeen": "20260627T225540.000Z",
+      "expLevel": 0,
+      "trophies": 11915,
+      "arena": {
+        "id": 54000132,
+        "name": "Summit of Heroes",
+        "rawName": "Arena_L14"
+      },
+      "clanRank": 5,
+      "previousClanRank": 5,
+      "donations": 16,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#V8RGGQCC",
+      "name": "Finn",
+      "role": "member",
+      "lastSeen": "20260611T165727.000Z",
+      "expLevel": 0,
+      "trophies": 10652,
+      "arena": {
+        "id": 54000130,
+        "name": "Royal Road",
+        "rawName": "Arena_L12"
+      },
+      "clanRank": 6,
+      "previousClanRank": 6,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#UQ9U08V22",
+      "name": "Daywalker⚡️",
+      "role": "member",
+      "lastSeen": "20260627T173257.000Z",
+      "expLevel": 0,
+      "trophies": 9226,
+      "arena": {
+        "id": 54000020,
+        "name": "Valkalla",
+        "rawName": "Arena_L9"
+      },
+      "clanRank": 7,
+      "previousClanRank": 7,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    },
+    {
+      "tag": "#GV2JLJJLY",
+      "name": "Logan303",
+      "role": "coLeader",
+      "lastSeen": "20260625T053542.000Z",
+      "expLevel": 0,
+      "trophies": 6640,
+      "arena": {
+        "id": 54000015,
+        "name": "Silent Sanctuary",
+        "rawName": "Arena_L4"
+      },
+      "clanRank": 8,
+      "previousClanRank": 8,
+      "donations": 0,
+      "donationsReceived": 0,
+      "clanChestPoints": 0
+    }
+  ]
+}
