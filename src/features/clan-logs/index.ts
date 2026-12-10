@@ -7,7 +7,7 @@
  * - Optional Discord role management for linked members
  */
 
-export { startClanActivityScheduler } from './scheduler.js';
+export { checkClanActivityBatch } from './activityCheckJob.js';
 export { checkClanActivity } from './service.js';
 export { detectClanChanges } from './comparator.js';
 export { formatClanChange } from './formatter.js';

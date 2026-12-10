@@ -9,7 +9,7 @@ Domain language for the CR Management bot. Use these names in code, commits, and
 - **War-day boundary**: 09:00 UTC. A war day ends and the next begins at this time. It is a fixed constant and is not read from the race's `end_time`.
 - **Boat completed / past the finish line**: the clan has reached 10,000 fame on a war day. Nudges stop for that day. This doesn't apply in the colosseum, where fame keeps adding up.
 
-- **Race refresh**: fetch a clan's current river race from the CR API and bring its `river_races` row up to date. Any caller can trigger one: the attacks scheduler, `/race`, `/attacks`, or a nudge. All of the API data a refresh needs is fetched before anything is written. If any fetch fails, the refresh returns `apiUnavailable` and writes nothing, so the next refresh retries.
+- **Race refresh**: fetch a clan's current river race from the CR API and bring its `river_races` row up to date. Any caller can trigger one: the race refresh job, `/race`, `/attacks`, or a nudge. All of the API data a refresh needs is fetched before anything is written. If any fetch fails, the refresh returns `apiUnavailable` and writes nothing, so the next refresh retries.
 - **War day ended (rollover)**: a refresh notices that the war day it last stored is over. That happens either because the day changed within a race or because a new race/week began. Both cases are the same event. The tracker saves a **day snapshot** for each guild tracking the clan, marks the day processed (`end_time`), and then notifies the war-day-ended handlers registered at startup:
   - the staff **day summary**
   - the custom nudge message reset
@@ -19,7 +19,7 @@ Domain language for the CR Management bot. Use these names in code, commits, and
 
 ## Nudges
 
-- **Nudge**: a message in a clan's nudge channel that pings the players who still have attacks left today. A nudge is **automatic** (sent by the scheduler) or **manual** (sent by staff with `/nudge`).
+- **Nudge**: a message in a clan's nudge channel that pings the players who still have attacks left today. A nudge is **automatic** (sent by the nudge job) or **manual** (sent by staff with `/nudge`).
 - **Nudge method**: how a clan's automatic nudge times are set up. The methods are:
   - `interval`: a start time plus a repeat every N hours, up to the boundary.
   - `hours_before_end`: a list of hours before the boundary, such as 18h, 6h and 2h.
@@ -42,5 +42,14 @@ Domain language for the CR Management bot. Use these names in code, commits, and
   - `apiUnavailable`
   - `channelMissing`
 
-  These are expected outcomes, not errors. Only an automatic trigger retries on `apiUnavailable`.
+  These are expected outcomes, not errors. Only an automatic trigger retries on `apiUnavailable`, through the nudge job's retry with backoff.
 - **Nudge dedupe window**: if any nudge was sent for the clan within the last 60 minutes, the automatic nudge is skipped and staff are told.
+
+## Background work
+
+- **Scheduled job**: background work that runs on a cadence, either a UTC cron expression or a fixed interval. Every job is declared in `bot.ts` with `scheduleJob` (`src/infrastructure/scheduler/scheduleJob.ts`). The job owns:
+  - **overlap**: a tick that fires while the previous one is still running is skipped.
+  - **error isolation**: a tick that throws is logged, and the job keeps running.
+  - **retry with backoff** (`ctx.retryWithBackoff`): the first attempt runs inside the tick. Later attempts run on timers that the job owns, so they don't hold the tick open and stopping the job cancels them.
+- **Tick**: one run of a job. It is a plain function, so tests call it directly without timers.
+- **Shutdown**: on SIGINT or SIGTERM, every job stops and pending retries are cancelled. Ticks and retry attempts that are already running get up to 10s to finish. Then the Discord client and the DB pool close.

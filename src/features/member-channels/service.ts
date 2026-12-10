@@ -18,7 +18,7 @@ import type {
   PlayerInfo,
   ClanInfo,
 } from './types.js';
-import { SESSION_CLEANUP_INTERVAL_MINUTES, SESSION_EXPIRY_MINUTES } from '../../config/constants.js';
+import { SESSION_EXPIRY_MINUTES } from '../../config/constants.js';
 import { isL2WChannelName } from './l2w.js';
 import logger from '../../logger.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
@@ -902,6 +902,3 @@ export class MemberChannelService {
 }
 
 export const memberChannelService = new MemberChannelService();
-
-// Cleanup expired sessions periodically
-setInterval(() => memberChannelService.cleanupExpiredSessions(), SESSION_CLEANUP_INTERVAL_MINUTES * 60 * 1000).unref();

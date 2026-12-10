@@ -7,15 +7,26 @@ import type { Command } from './types/Command.ts';
 import { insert_guilds_on_startup, remove_guilds_on_startup, sync_default_features } from './services/guilds.js';
 import logger from './logger.js';
 import { pool } from './db.js';
-import { InviteScheduler } from './features/clan-invites/scheduler.js';
-import { NudgeTrackingScheduler } from './features/race-tracking/nudgeScheduler.js';
-import { AttacksTrackingScheduler } from './features/race-tracking/attacksScheduler.js';
-import { DailyResetScheduler } from './features/race-tracking/dailyResetScheduler.js';
+import { scheduleJob, stopAllJobs } from './infrastructure/scheduler/scheduleJob.js';
+import {
+  checkExpiredInvites,
+  updateInviteMemberCounts,
+  INVITE_EXPIRY_CHECK_MS,
+  INVITE_MEMBER_COUNT_UPDATE_MS,
+} from './features/clan-invites/jobs.js';
+import { runNudgeTick } from './features/race-tracking/nudgeJob.js';
+import { refreshAllRaces } from './features/race-tracking/raceRefreshJob.js';
+import { catchUpMissedDailyResets, resetAllGuildFlags, DAILY_RESET_CRON } from './features/race-tracking/dailyReset.js';
 import { registerWarDayEndedHandlers } from './features/race-tracking/warDayEndedHandlers.js';
 import { EmojiManager } from './services/EmojiManager.js';
-import { startClanActivityScheduler } from './features/clan-logs/index.js';
-import { KicksTagAutofillScheduler } from './features/stats/kicksTagAutofillScheduler.js';
-import { LineupsAutofillScheduler } from './features/stats/lineupsAutofillScheduler.js';
+import { checkClanActivityBatch } from './features/clan-logs/index.js';
+import { autofillKicksTags, kicksTagAutofillIntervalMs } from './features/stats/kicksTagAutofill.js';
+import { autofillLineupsCurClan, lineupsAutofillIntervalMs } from './features/stats/lineupsAutofill.js';
+// import { TwentyWinChallengeTracker, TWENTY_WIN_TICK_MS } from './features/twenty-win-challenge/tracker.js';
+import { memberChannelService } from './features/member-channels/service.js';
+import { playerEmbedCache } from './cache/playerEmbedCache.js';
+import { averagesDataCache } from './cache/averagesDataCache.js';
+import { SESSION_CLEANUP_INTERVAL_MINUTES } from './config/constants.js';
 
 // import { isDev, isProd } from './utils/env.js';
 
@@ -32,6 +43,27 @@ process.on('uncaughtException', (error: Error) => {
   // For uncaught exceptions, we should exit as the process state is unknown
   process.exit(1);
 });
+
+/** Grace period for in-flight job ticks on shutdown. Keep below pm2's kill_timeout (ecosystem.config.cjs). */
+const SHUTDOWN_GRACE_MS = 10_000;
+let shuttingDown = false;
+
+async function shutdown(signal: NodeJS.Signals) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`${signal} received; stopping scheduled jobs`);
+  try {
+    await stopAllJobs({ graceMs: SHUTDOWN_GRACE_MS });
+    await client.destroy();
+    await pool.end();
+  } catch (error) {
+    logger.error('Error during shutdown:', error);
+  } finally {
+    process.exit(0);
+  }
+}
+process.once('SIGINT', (signal) => void shutdown(signal));
+process.once('SIGTERM', (signal) => void shutdown(signal));
 
 const client = new Client({
   intents: [
@@ -111,33 +143,58 @@ client.once(Events.ClientReady, async (c) => {
     dbClient.release();
   }
 
-  // Start clan invite scheduler
-  const inviteScheduler = new InviteScheduler(c);
-  inviteScheduler.start();
+  // Scheduled jobs. Cron is UTC; a tick that fires while the previous one runs is skipped.
+  scheduleJob({
+    name: 'invite-expiry',
+    everyMs: INVITE_EXPIRY_CHECK_MS,
+    runOnStart: true,
+    tick: () => checkExpiredInvites(c),
+  });
+  scheduleJob({
+    name: 'invite-member-counts',
+    everyMs: INVITE_MEMBER_COUNT_UPDATE_MS,
+    tick: () => updateInviteMemberCounts(c),
+  });
 
-  // Start race tracking scheduler
-  const nudgeTrackingScheduler = new NudgeTrackingScheduler(c);
+  // Race tracking: refresh every clan's race (training days every 5 min), and send automatic nudges.
+  scheduleJob({ name: 'race-refresh', cron: '* * * * *', tick: () => refreshAllRaces() });
+  scheduleJob({ name: 'nudges', cron: '* * * * *', tick: (ctx) => runNudgeTick(c, ctx) });
 
-  const attacksTrackingScheduler = new AttacksTrackingScheduler(c);
-  nudgeTrackingScheduler.start();
-  attacksTrackingScheduler.start();
+  // Reset user flags (attacking late, replace me) at the war-day boundary; catch up first if one was missed.
+  await catchUpMissedDailyResets();
+  scheduleJob({ name: 'daily-reset', cron: DAILY_RESET_CRON, tick: () => resetAllGuildFlags() });
 
-  // Start daily reset scheduler (resets user flags at 9:00 AM UTC daily)
-  const dailyResetScheduler = new DailyResetScheduler(c);
-  await dailyResetScheduler.start();
+  // Clan activity logs: 20 clans per minute, so each clan is checked roughly every 3 minutes.
+  scheduleJob({ name: 'clan-activity', cron: '* * * * *', tick: () => checkClanActivityBatch(c) });
 
-  // Start clan activity logs scheduler (checks for clan changes every ~3 minutes)
-  startClanActivityScheduler(c);
-  // Start kicks tag autofill scheduler (fills 4k/5k kicks tag slots from live clan members)
-  const kicksTagAutofillScheduler = new KicksTagAutofillScheduler();
-  kicksTagAutofillScheduler.start();
-  // Start cur-clan autofill scheduler (fills Cur. Clan column on lineups sheets from DB snapshots)
-  const lineupsAutofillScheduler = new LineupsAutofillScheduler();
-  lineupsAutofillScheduler.start();
+  // Stats sheets: kicks tag slots from live clan members, Cur. Clan column from DB snapshots.
+  scheduleJob({
+    name: 'kicks-tag-autofill',
+    everyMs: kicksTagAutofillIntervalMs(),
+    runOnStart: true,
+    tick: () => autofillKicksTags(),
+  });
+  scheduleJob({
+    name: 'lineups-autofill',
+    everyMs: lineupsAutofillIntervalMs(),
+    runOnStart: true,
+    tick: () => autofillLineupsCurClan(),
+  });
 
-  // Start 20 win challenge scheduler (posts 17-20 win images for members with the challenge roles)
-  // const twentyWinChallengeScheduler = new TwentyWinChallengeScheduler(c);
-  // twentyWinChallengeScheduler.start();
+  // 20 win challenge (posts 17-20 win images for members with the challenge roles). Turned off.
+  // const twentyWinTracker = TwentyWinChallengeTracker.fromEnv(c);
+  // if (twentyWinTracker) {
+  //   scheduleJob({ name: 'twenty-win-challenge', everyMs: TWENTY_WIN_TICK_MS, runOnStart: true, tick: () => twentyWinTracker.tick() });
+  // }
+
+  // In-memory expiry
+  scheduleJob({
+    name: 'member-channel-sessions-cleanup',
+    everyMs: SESSION_CLEANUP_INTERVAL_MINUTES * 60 * 1000,
+    tick: () => memberChannelService.cleanupExpiredSessions(),
+  });
+  scheduleJob({ name: 'player-embed-cache-cleanup', everyMs: 2 * 60 * 1000, tick: () => playerEmbedCache.cleanup() });
+  scheduleJob({ name: 'averages-cache-cleanup', everyMs: 2 * 60 * 1000, tick: () => averagesDataCache.cleanup() });
 });
 
 // NOTE: Old interaction handling moved to events/interactionCreate.ts with new feature-based dispatcher

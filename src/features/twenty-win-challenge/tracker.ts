@@ -28,8 +28,6 @@ import {
 import { createMatchImage } from './matchImage.js';
 import type { ChallengeBattle, PlayerRunState, TrackedPlayerRow } from './types.js';
 
-const TICK_MS = 60 * 1000;
-
 /** Battle times look like 20251026T143000.000Z */
 function parseBattleTime(battleTime: string): Date {
   const m = battleTime.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/);
@@ -58,49 +56,35 @@ export function nextCheckDelayMinutes(wins: number, lastBattleAt: Date | null, n
   return delay;
 }
 
-export class TwentyWinChallengeScheduler {
-  private intervalId: NodeJS.Timeout | null = null;
-  private isRunning = false;
+/** Interval for the 20 win challenge job. */
+export const TWENTY_WIN_TICK_MS = 60 * 1000;
+
+export class TwentyWinChallengeTracker {
   private lastMemberFetch = 0;
-  private config: TwentyWinConfig | null = null;
 
-  constructor(private client: Client) {}
+  private constructor(
+    private client: Client,
+    private config: TwentyWinConfig,
+  ) {}
 
-  start() {
-    if (this.intervalId) return;
-
-    this.config = loadTwentyWinConfig();
-    if (!this.config) {
+  /** Null when the TWENTY_WINS_* env vars aren't set (tracker disabled). */
+  static fromEnv(client: Client): TwentyWinChallengeTracker | null {
+    const config = loadTwentyWinConfig();
+    if (!config) {
       logger.info('[20Wins] TWENTY_WINS_* env vars not set; 20 win challenge tracker disabled');
-      return;
+      return null;
     }
-
-    logger.info(`[20Wins] Starting 20 win challenge scheduler for roles ${this.config.roleIds.join(', ')}`);
-    this.intervalId = setInterval(() => void this.runCycle(), TICK_MS);
-    void this.runCycle();
+    logger.info(`[20Wins] 20 win challenge tracker enabled for roles ${config.roleIds.join(', ')}`);
+    return new TwentyWinChallengeTracker(client, config);
   }
 
-  stop() {
-    if (!this.intervalId) return;
-    clearInterval(this.intervalId);
-    this.intervalId = null;
-  }
+  /** Job tick: check every player who is due and post new 17-20 win results. */
+  async tick(): Promise<void> {
+    const players = await this.getPlayersDue(this.config);
+    if (players.length === 0) return;
 
-  private async runCycle() {
-    if (this.isRunning || !this.config) return;
-    this.isRunning = true;
-
-    try {
-      const players = await this.getPlayersDue(this.config);
-      if (players.length === 0) return;
-
-      logger.info(`[20Wins] Checking ${players.length} players`);
-      await Promise.all(players.map((player) => this.checkPlayer(this.config!, player)));
-    } catch (error) {
-      logger.error('[20Wins] Cycle failed:', error);
-    } finally {
-      this.isRunning = false;
-    }
+    logger.info(`[20Wins] Checking ${players.length} players`);
+    await Promise.all(players.map((player) => this.checkPlayer(this.config, player)));
   }
 
   /**

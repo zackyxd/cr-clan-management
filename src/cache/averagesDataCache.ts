@@ -7,7 +7,7 @@ export interface AveragesCacheData {
   entries: Map<string, AveragesEntry>;
 }
 
-// Simple cache with automatic cleanup — same pattern as playerEmbedCache.
+// Simple cache with expiry — same pattern as playerEmbedCache. cleanup() runs as a scheduled job (bot.ts).
 class AveragesDataCacheStore {
   private cache = new Map<string, { data: AveragesCacheData; expiry: number }>();
 
@@ -45,6 +45,3 @@ class AveragesDataCacheStore {
 }
 
 export const averagesDataCache = new AveragesDataCacheStore();
-
-// Run cleanup every 2 minutes
-setInterval(() => averagesDataCache.cleanup(), 2 * 60 * 1000).unref();

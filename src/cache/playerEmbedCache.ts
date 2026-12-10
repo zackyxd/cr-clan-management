@@ -1,6 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
 
-// Simple cache with automatic cleanup
+// Simple cache with expiry. cleanup() runs as a scheduled job (bot.ts).
 class EmbedCache {
   private cache = new Map<string, { data: Map<string, EmbedBuilder>; expiry: number }>();
 
@@ -40,6 +40,3 @@ class EmbedCache {
 }
 
 export const playerEmbedCache = new EmbedCache();
-
-// Run cleanup every 2 minutes
-setInterval(() => playerEmbedCache.cleanup(), 2 * 60 * 1000).unref();

@@ -9,6 +9,7 @@ module.exports = {
       autorestart: true,
       watch: false,
       max_memory_restart: '500M',
+      kill_timeout: 15000, // bot.ts waits up to 10s for running jobs on SIGINT
       error_file: './logs/pm2-dev-error.log',
       out_file: './logs/pm2-dev-out.log',
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
@@ -24,6 +25,7 @@ module.exports = {
       autorestart: true,
       watch: false,
       max_memory_restart: '500M',
+      kill_timeout: 15000, // bot.ts waits up to 10s for running jobs on SIGINT
       error_file: './logs/pm2-prod-error.log',
       out_file: './logs/pm2-prod-out.log',
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
