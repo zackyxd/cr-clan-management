@@ -1,6 +1,6 @@
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { getCurrentRiverRace, getRiverRaceLog, getPlayer, isClashApiError, normalizeTag } from '../../api/CR_API.js';
+import { CR_API, normalizeTag } from '../../api/CR_API.js';
 import {
   colToLetter,
   getAuthenticatedSheetsClient,
@@ -191,13 +191,14 @@ async function backfillRosteredNamesToAverages(
   );
   const linkedDiscordIds = new Map(linkedRes.rows.map((row) => [normalizeTag(row.playertag), row.discord_id] as const));
 
-  const players = await Promise.all(missingTags.map((tag) => getPlayer(tag)));
+  const players = await Promise.all(missingTags.map((tag) => CR_API.getPlayer(tag)));
   const appendRows: (string | number)[][] = [];
   let appendCount = 0;
   for (let i = 0; i < missingTags.length; i++) {
     const tag = missingTags[i];
-    const player = players[i];
-    if (isClashApiError(player)) continue;
+    const playerRes = players[i];
+    if (!playerRes.ok) continue;
+    const player = playerRes.data;
     appendCount++;
     const rowNumber = existingRows.length + appendCount + 1;
     const linkedDiscord = linkedDiscordIds.get(tag) ?? '';
@@ -239,21 +240,21 @@ async function collectParticipants(
 
   // Fetch all logs/current races concurrently (rate-limited by Bottleneck inside API helpers)
   const [logs, currentRaces] = await Promise.all([
-    Promise.all(familyClans.map((c) => getRiverRaceLog(c.clantag))),
-    Promise.all(familyClans.map((c) => getCurrentRiverRace(c.clantag))),
+    Promise.all(familyClans.map((c) => CR_API.getRiverRaceLog(c.clantag))),
+    Promise.all(familyClans.map((c) => CR_API.getCurrentRiverRace(c.clantag))),
   ]);
 
   for (let ci = 0; ci < familyClans.length; ci++) {
     const clan = familyClans[ci];
-    const log = logs[ci];
-    const currentRace = currentRaces[ci];
+    const logRes = logs[ci];
+    const currentRaceRes = currentRaces[ci];
 
     const clanLeague = getLeagueFromTrophies(clan.clan_trophies);
 
-    if (isClashApiError(log)) {
-      logger.warn(`[availableSheet] Failed to fetch race log for ${clan.clantag}: ${log.reason}`);
+    if (!logRes.ok) {
+      logger.warn(`[availableSheet] Failed to fetch race log for ${clan.clantag}: ${logRes.error.reason}`);
     } else {
-      const recentItems = log.items.slice(0, AVAILABLE_SHEET_WEEKS_LOOKBACK);
+      const recentItems = logRes.data.items.slice(0, AVAILABLE_SHEET_WEEKS_LOOKBACK);
 
       for (const item of recentItems) {
         const weekKey = `${item.seasonId}-${item.sectionIndex}`;
@@ -289,10 +290,11 @@ async function collectParticipants(
       }
     }
 
-    if (isClashApiError(currentRace)) {
-      logger.warn(`[availableSheet] Failed to fetch current race for ${clan.clantag}: ${currentRace.reason}`);
+    if (!currentRaceRes.ok) {
+      logger.warn(`[availableSheet] Failed to fetch current race for ${clan.clantag}: ${currentRaceRes.error.reason}`);
       continue;
     }
+    const currentRace = currentRaceRes.data;
 
     const currentParticipants = currentRace.clan?.participants ?? [];
     const currentScore = Number.MAX_SAFE_INTEGER;

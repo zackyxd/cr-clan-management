@@ -1,6 +1,6 @@
 import { clashApiErrorEmbed } from '../utils/clashApiErrorEmbed.js';
 import { EmbedBuilder } from 'discord.js';
-import { CR_API, isClashApiError, normalizeTag } from '../api/CR_API.js';
+import { CR_API, normalizeTag } from '../api/CR_API.js';
 import { PoolClient } from 'pg';
 import { EmbedColor } from '../types/EmbedUtil.js';
 import { buildInsertClanLinkQuery } from '../sql_queries/clans.js';
@@ -15,10 +15,11 @@ export async function linkClan(
   abbreviation: string,
 ): Promise<{ embed: EmbedBuilder }> {
   clantag = normalizeTag(clantag);
-  const confirmClanExists = await CR_API.getClan(clantag);
-  if (isClashApiError(confirmClanExists)) {
-    return { embed: clashApiErrorEmbed(confirmClanExists) };
+  const clanRes = await CR_API.getClan(clantag);
+  if (!clanRes.ok) {
+    return { embed: clashApiErrorEmbed(clanRes.error) };
   }
+  const confirmClanExists = clanRes.data;
 
   // Get max_clans from server_settings to ensure they arent going to be over
   const maxClansRes = await client.query(

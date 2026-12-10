@@ -1,5 +1,5 @@
 import { ChannelType, Client, EmbedBuilder, Guild, NewsChannel, TextChannel } from 'discord.js';
-import { CR_API, isClashApiError, normalizeTag, Player } from '../../api/CR_API.js';
+import { CR_API, normalizeTag } from '../../api/CR_API.js';
 import { pool } from '../../db.js';
 import { buildGetLinkedDiscordIds, buildGetLinkedPlayertags } from '../../sql_queries/users.js';
 import {
@@ -302,7 +302,7 @@ export class MemberChannelService {
 
     // Filter out errors and extract player info
     const players = playerResults
-      .filter((result): result is Player => !isClashApiError(result))
+      .flatMap((result) => (result.ok ? [result.data] : []))
       .map((player) => ({
         tag: player.tag,
         name: player.name,
@@ -392,7 +392,7 @@ export class MemberChannelService {
       const playerResults = await Promise.all(playertags.map((tag) => CR_API.getPlayer(tag)));
 
       const players = playerResults
-        .filter((result): result is Player => !isClashApiError(result))
+        .flatMap((result) => (result.ok ? [result.data] : []))
         .map((player) => ({
           tag: player.tag,
           name: player.name,

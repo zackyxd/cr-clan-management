@@ -44,3 +44,19 @@ Domain language for the CR Management bot. Use these names in code, commits, and
 
   These are expected outcomes, not errors. Only an automatic trigger retries on `apiUnavailable`.
 - **Nudge dedupe window**: if any nudge was sent for the clan within the last 60 minutes, the automatic nudge is skipped and staff are told.
+
+## Clash API
+
+- **Clash API call**: every Clash Royale API read goes through `CR_API` (`src/api/CR_API.ts`). A call returns a **Clash result**: `{ ok: true, data }` with schema-validated data, or `{ ok: false, error }`.
+- **Clash API error**: why a call failed. `kind` is one of:
+  - `notFound`: the tag doesn't exist.
+  - `unavailable`: the API or proxy failed, even after retries.
+  - `auth`: the API key was rejected.
+  - `schema`: the data doesn't match what the bot expects. It is logged with the zod issues.
+
+  The error also carries the `entity` (player or clan) and the normalized `tag`. It has no Discord types; `clashApiErrorEmbed` turns it into a user-facing embed.
+- **Transport**: how `CR_API` gets raw JSON.
+  - The **HTTP transport** rate-limits each attempt. It retries transient failures twice with backoff, and the backoff happens outside the limiter.
+  - The **fixture transport** serves `src/api/fixtures/<endpoint>/<tag>.json`.
+  - Tests always use fixtures. `CR_API_LIVE_TESTS=1` runs the live contract test.
+

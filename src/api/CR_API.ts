@@ -23,7 +23,6 @@ export function royaleApiLink(name: string, tag: string): string {
 export type ClashApiErrorKind = TransportErrorKind | 'schema';
 
 export type ClashApiError = {
-  error: true;
   kind: ClashApiErrorKind;
   entity: 'player' | 'clan';
   /** Normalized tag that was requested. */
@@ -32,9 +31,8 @@ export type ClashApiError = {
   reason: string;
 };
 
-export function isClashApiError(obj: unknown): obj is ClashApiError {
-  return typeof obj === 'object' && obj !== null && (obj as { error?: unknown }).error === true && 'kind' in obj;
-}
+/** Outcome of a Clash API call: the validated data, or why it failed. */
+export type ClashResult<T> = { ok: true; data: T } | { ok: false; error: ClashApiError };
 
 // --- Transport ---
 
@@ -61,16 +59,16 @@ async function fetchValidated<T>(
   tag: string,
   schema: z.ZodType<T>,
   prepare: (raw: unknown) => unknown = (raw) => raw,
-): Promise<T | ClashApiError> {
+): Promise<ClashResult<T>> {
   const res = await transport.get(endpoint, tag);
-  if (!res.ok) return { error: true, kind: res.kind, entity, tag, reason: res.reason };
+  if (!res.ok) return { ok: false, error: { kind: res.kind, entity, tag, reason: res.reason } };
 
   const parsed = schema.safeParse(prepare(res.data));
   if (!parsed.success) {
     logger.error(`[CR API] ${endpoint} ${tag} returned data that failed validation:`, parsed.error.issues);
-    return { error: true, kind: 'schema', entity, tag, reason: `Invalid ${endpoint} structure` };
+    return { ok: false, error: { kind: 'schema', entity, tag, reason: `Invalid ${endpoint} structure` } };
   }
-  return parsed.data;
+  return { ok: true, data: parsed.data };
 }
 
 const PlayerSchema = z.looseObject({
@@ -88,7 +86,7 @@ const PlayerSchema = z.looseObject({
 });
 
 export type Player = z.infer<typeof PlayerSchema>;
-export type PlayerResult = Player | ClashApiError;
+export type PlayerResult = ClashResult<Player>;
 export async function getPlayer(playertag: string): Promise<PlayerResult> {
   return fetchValidated('getPlayer', 'player', normalizeTag(playertag), PlayerSchema);
 }
@@ -124,7 +122,7 @@ const BattleSchema = z
 const BattleLogSchema = z.array(BattleSchema);
 
 type Battle = z.infer<typeof BattleSchema>;
-type BattleResult = Battle[] | ClashApiError;
+type BattleResult = ClashResult<Battle[]>;
 
 export async function getBattleLog(playertag: string): Promise<BattleResult> {
   return fetchValidated('getBattleLog', 'player', normalizeTag(playertag), BattleLogSchema);
@@ -153,7 +151,7 @@ const ClanSchema = z
   .passthrough(); // Allow other clan properties
 
 export type Clan = z.infer<typeof ClanSchema>;
-type ClanResult = Clan | ClashApiError;
+type ClanResult = ClashResult<Clan>;
 export async function getClan(clantag: string): Promise<ClanResult> {
   return fetchValidated('getClan', 'clan', normalizeTag(clantag), ClanSchema, keepNamedMembers);
 }
@@ -236,7 +234,7 @@ const CurrentRiverRaceSchema = z.object({
 });
 
 export type CurrentRiverRace = z.infer<typeof CurrentRiverRaceSchema>;
-type CurrentRiverRaceResult = CurrentRiverRace | ClashApiError;
+type CurrentRiverRaceResult = ClashResult<CurrentRiverRace>;
 
 export async function getCurrentRiverRace(clantag: string): Promise<CurrentRiverRaceResult> {
   return fetchValidated('getCurrentRiverRace', 'clan', normalizeTag(clantag), CurrentRiverRaceSchema);
@@ -260,7 +258,7 @@ const RiverRaceLogSchema = z.object({
 });
 
 type CurrentRiverRaceLogSchema = z.infer<typeof RiverRaceLogSchema>;
-export type CurrentRiverRaceLogResult = CurrentRiverRaceLogSchema | ClashApiError;
+export type CurrentRiverRaceLogResult = ClashResult<CurrentRiverRaceLogSchema>;
 export type RiverRaceLogSuccess = CurrentRiverRaceLogSchema;
 
 export async function getRiverRaceLog(clantag: string): Promise<CurrentRiverRaceLogResult> {

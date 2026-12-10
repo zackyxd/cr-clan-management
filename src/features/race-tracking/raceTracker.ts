@@ -12,7 +12,7 @@
 import type { PoolClient } from 'pg';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { CR_API, isClashApiError, type Clan, type CurrentRiverRace } from '../../api/CR_API.js';
+import { CR_API, type Clan, type CurrentRiverRace } from '../../api/CR_API.js';
 import {
   buildRaceAttacks,
   detectSeasonId,
@@ -92,16 +92,18 @@ interface EndingDay {
 
 async function performRefresh(clantag: string): Promise<RaceRefresh> {
   // 1. Fetch from the API. Nothing is written until every call has succeeded.
-  const raceData = await CR_API.getCurrentRiverRace(clantag);
-  if (isClashApiError(raceData)) {
-    logger.error(`[Race Refresh] Failed to fetch current race for ${clantag}: ${raceData.reason}`);
+  const raceRes = await CR_API.getCurrentRiverRace(clantag);
+  if (!raceRes.ok) {
+    logger.error(`[Race Refresh] Failed to fetch current race for ${clantag}: ${raceRes.error.reason}`);
     return { kind: 'apiUnavailable' };
   }
-  const rrLog = await CR_API.getRiverRaceLog(clantag);
-  if (isClashApiError(rrLog)) {
-    logger.error(`[Race Refresh] Failed to fetch river race log for ${clantag}: ${rrLog.reason}`);
+  const raceData = raceRes.data;
+  const rrLogRes = await CR_API.getRiverRaceLog(clantag);
+  if (!rrLogRes.ok) {
+    logger.error(`[Race Refresh] Failed to fetch river race log for ${clantag}: ${rrLogRes.error.reason}`);
     return { kind: 'apiUnavailable' };
   }
+  const rrLog = rrLogRes.data;
 
   const warDay = getWarDay(raceData);
   const warWeek = getWarWeek(raceData);
@@ -163,12 +165,12 @@ async function performRefresh(clantag: string): Promise<RaceRefresh> {
   // 3. A day ended: fetch the member list and compute each guild's day now, still before writing.
   let endedGuilds: EndedDayForGuild[] = [];
   if (ending) {
-    const clan = await CR_API.getClan(clantag);
-    if (isClashApiError(clan)) {
+    const clanRes = await CR_API.getClan(clantag);
+    if (!clanRes.ok) {
       logger.error(`[Race Refresh - ${clantag}] Day ${ending.day} ended but the member list fetch failed; will retry`);
       return { kind: 'apiUnavailable' };
     }
-    endedGuilds = await computeEndedDay(clantag, ending, clan);
+    endedGuilds = await computeEndedDay(clantag, ending, clanRes.data);
   }
 
   // 4. Write the race, and the snapshots of an ended day, atomically.

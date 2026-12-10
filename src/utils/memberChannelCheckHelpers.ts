@@ -69,9 +69,9 @@ export async function buildMemberChannelCheckUI(
       )
       .setColor(confirmedBy.length > 0 ? 'Orange' : 'Blue');
   } else if (channelData.clantag_focus) {
-    const clanData = await CR_API.getClan(channelData.clantag_focus);
+    const clanRes = await CR_API.getClan(channelData.clantag_focus);
 
-    if ('error' in clanData) {
+    if (!clanRes.ok) {
       // If clan fetch fails, show basic info
       embed = new EmbedBuilder()
         .setTitle(`${channelData.clan_name_focus || 'Member Channel'} Info`)
@@ -85,6 +85,7 @@ export async function buildMemberChannelCheckUI(
         )
         .setColor(confirmedBy.length > 0 ? 'Orange' : 'Blue');
     } else {
+      const clanData = clanRes.data;
       embed = new EmbedBuilder()
         .setTitle(`${channelData.clan_name_focus || 'Member Channel'} Info`)
         .setDescription(

@@ -29,9 +29,9 @@ export async function getL2WMemberTags(guildId: string): Promise<Set<string>> {
 
   await Promise.all(
     clans.map(async (clan) => {
-      const clanData = await CR_API.getClan(clan.clantag);
-      if (!('error' in clanData) && clanData) {
-        clanData.memberList.forEach((member) => tags.add(member.tag));
+      const clanRes = await CR_API.getClan(clan.clantag);
+      if (clanRes.ok) {
+        clanRes.data.memberList.forEach((member) => tags.add(member.tag));
       }
     }),
   );

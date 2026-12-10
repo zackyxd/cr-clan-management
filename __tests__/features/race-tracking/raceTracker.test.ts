@@ -16,7 +16,11 @@ const fixture = (endpoint: string) =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, endpoint, `${CLANTAG}.json`), 'utf-8'));
 
 type Race = ReturnType<typeof fixture>;
-const apiDown = { error: true as const, kind: 'unavailable' as const, entity: 'clan' as const, reason: 'HTTP 503', tag: CLANTAG };
+const ok = <T>(data: T) => ({ ok: true as const, data });
+const apiDown = {
+  ok: false as const,
+  error: { kind: 'unavailable' as const, entity: 'clan' as const, reason: 'HTTP 503', tag: CLANTAG },
+};
 
 /** The same race on the next war day: decks reset, period index moved on. */
 function nextDay(race: Race): Race {
@@ -76,9 +80,9 @@ beforeEach(async () => {
   ]);
 
   currentRace = fixture('getCurrentRiverRace');
-  clanResult = fixture('getClan');
-  jest.spyOn(CR_API, 'getCurrentRiverRace').mockImplementation(async () => structuredClone(currentRace));
-  jest.spyOn(CR_API, 'getRiverRaceLog').mockResolvedValue(fixture('getRiverRaceLog'));
+  clanResult = ok(fixture('getClan'));
+  jest.spyOn(CR_API, 'getCurrentRiverRace').mockImplementation(async () => ok(structuredClone(currentRace)));
+  jest.spyOn(CR_API, 'getRiverRaceLog').mockResolvedValue(ok(fixture('getRiverRaceLog')));
   jest.spyOn(CR_API, 'getClan').mockImplementation(async () => clanResult as never);
 
   events = [];
@@ -152,7 +156,7 @@ describe('refreshRace', () => {
     expect(await snapshots()).toEqual([]);
     expect(events).toEqual([]);
 
-    clanResult = fixture('getClan');
+    clanResult = ok(fixture('getClan'));
     expect((await refreshRace(CLANTAG)).kind).toBe('ok');
     expect(events).toHaveLength(1);
     expect(await snapshots()).toHaveLength(1);
@@ -210,7 +214,7 @@ describe('refreshRace', () => {
   // while the log still implies the old season, which used to match the old season's week-1 row.
   it('does not reuse an old week-1 race when the log lags behind a new season', async () => {
     let log = logFor(100);
-    jest.spyOn(CR_API, 'getRiverRaceLog').mockImplementation(async () => structuredClone(log));
+    jest.spyOn(CR_API, 'getRiverRaceLog').mockImplementation(async () => ok(structuredClone(log)));
     currentRace = raceAt(currentRace, { week: 1, type: 'warDay', day: 4 });
     await refreshRace(CLANTAG);
     currentRace = raceAt(currentRace, { week: 4, type: 'colosseum', day: 4 });
@@ -236,7 +240,7 @@ describe('refreshRace', () => {
   // reset (stored as day -2), which used to be announced again as a day with every attack left.
   it('does not announce the in-between payload after the last colosseum day', async () => {
     let log = logFor(100);
-    jest.spyOn(CR_API, 'getRiverRaceLog').mockImplementation(async () => structuredClone(log));
+    jest.spyOn(CR_API, 'getRiverRaceLog').mockImplementation(async () => ok(structuredClone(log)));
     currentRace = raceAt(currentRace, { week: 4, type: 'colosseum', day: 4 });
     await refreshRace(CLANTAG);
     currentRace = nextDay(currentRace); // same colosseum, decks reset
