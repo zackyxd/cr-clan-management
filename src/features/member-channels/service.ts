@@ -29,6 +29,22 @@ import { StatsTracker } from '../../services/statsTracker.js';
  */
 export class MemberChannelService {
   private sessions = new Map<string, MemberChannelSession>();
+  // Sessions whose confirm action is currently running — prevents double-submits
+  private inFlightSessions = new Set<string>();
+
+  /**
+   * Synchronously claim a session for processing. Returns false if already claimed.
+   * Must be called before any `await` so check-and-set is atomic.
+   */
+  tryClaimSession(sessionId: string): boolean {
+    if (this.inFlightSessions.has(sessionId)) return false;
+    this.inFlightSessions.add(sessionId);
+    return true;
+  }
+
+  releaseSession(sessionId: string): void {
+    this.inFlightSessions.delete(sessionId);
+  }
 
   async sendLog(client: Client, guildId: string, title: string, description: string): Promise<void> {
     try {

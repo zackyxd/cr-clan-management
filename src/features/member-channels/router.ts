@@ -513,8 +513,6 @@ export class MemberChannelInteractionRouter {
    * Handle confirm button: Actually create the channel OR add members to existing channel
    */
   static async handleConfirmButton(interaction: ButtonInteraction, parsed: ParsedCustomId) {
-    await interaction.deferUpdate();
-
     // Extract short sessionId from action: 'memberChannel_confirm_<shortId>'
     const shortSessionId = parsed.action.replace('memberChannel_confirm_', '');
 
@@ -528,6 +526,30 @@ export class MemberChannelInteractionRouter {
       sessionId = `${parsed.guildId}_${interaction.user.id}_${shortSessionId}_add`;
       session = memberChannelService.getSession(sessionId);
     }
+
+    // Claim the session BEFORE any await so a double-click / retry can't run this twice concurrently
+    if (session && !memberChannelService.tryClaimSession(sessionId)) {
+      await interaction.reply({
+        content: '⏳ This is already being processed, please wait.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    try {
+      await interaction.deferUpdate();
+      await this.runConfirm(interaction, parsed, sessionId, session);
+    } finally {
+      if (session) memberChannelService.releaseSession(sessionId);
+    }
+  }
+
+  private static async runConfirm(
+    interaction: ButtonInteraction,
+    parsed: ParsedCustomId,
+    sessionId: string,
+    session: ReturnType<typeof memberChannelService.getSession>,
+  ) {
 
     if (!interaction.guild) {
       await interaction.editReply({
