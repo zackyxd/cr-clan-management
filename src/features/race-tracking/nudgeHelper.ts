@@ -20,6 +20,7 @@ import { enrichParticipantsWithLinks, formatParticipantsList, buildFooterLegend 
 import { BOTCOLOR } from '../../types/EmbedUtil.js';
 import type { RaceAttacksData } from './types.js';
 import { getNextDayRelativeTimestamp } from './timeUtils.js';
+import type { NudgePosition } from './nudgeSchedule.js';
 import { makeCustomId } from '../../utils/customId.js';
 
 /**
@@ -158,10 +159,8 @@ export async function buildNudgeComponents(
   attacksData: RaceAttacksData,
   message: string,
   channelId: string,
-  currentNudgeNumber?: number,
-  totalNudges?: number,
+  nudge?: NudgePosition,
   end_time?: Date,
-  nudgeTimes?: Array<{ hour: number; minute: number; hoursBefore?: number }>,
 ): Promise<{
   components: (ContainerBuilder | ActionRowBuilder<ButtonBuilder>)[];
   enrichedParticipants: FormattedParticipant[];
@@ -171,9 +170,7 @@ export async function buildNudgeComponents(
     mentionUsers: true,
     channelId: channelId,
     guild: guild,
-    currentNudgeNumber,
-    totalNudges,
-    nudgeTimes,
+    nudge,
   });
 
   // Format participant lines with mentions
@@ -185,9 +182,7 @@ export async function buildNudgeComponents(
       mentionUsers: true,
       channelId: channelId,
       guild: guild,
-      currentNudgeNumber,
-      totalNudges,
-      nudgeTimes,
+      nudge,
     },
   );
 
@@ -200,9 +195,7 @@ export async function buildNudgeComponents(
     mentionUsers: true,
     channelId: channelId,
     guild: guild,
-    currentNudgeNumber,
-    totalNudges,
-    nudgeTimes,
+    nudge,
   });
 
   // Build Components v2 message with builders
@@ -225,8 +218,8 @@ export async function buildNudgeComponents(
 
   // Add nudge count and end time at the bottom if available
   const bottomLines: string[] = [];
-  if (currentNudgeNumber && totalNudges) {
-    bottomLines.push(`-# Nudge ${currentNudgeNumber}/${totalNudges}`);
+  if (nudge) {
+    bottomLines.push(`-# Nudge ${nudge.number}/${nudge.schedule.total}`);
   }
   if (end_time) {
     bottomLines.push(`-# War ends ~${getNextDayRelativeTimestamp(end_time)}`);

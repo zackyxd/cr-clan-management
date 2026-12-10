@@ -13,10 +13,10 @@ import { pool } from '../../db.js';
 import { BOTCOLOR } from '../../types/EmbedUtil.js';
 import { makeCustomId } from '../../utils/customId.js';
 import { storeClanSettingsData } from './cache.js';
-import { NudgeTrackingScheduler } from '../race-tracking/nudgeScheduler.js';
+import { NudgeSchedule } from '../race-tracking/nudgeSchedule.js';
 
 // Type for nudge schedule settings
-interface NudgeSchedule {
+interface IntervalNudgeSettings {
   startHour: number | null;
   startMinute: number | null;
   intervalHours: number | null;
@@ -134,7 +134,7 @@ export async function buildClanSettingsView(guildId: string, clanName: string, c
   // Map database columns to settings object
   const dbRow = res.rows[0];
 
-  const settings: Record<string, boolean | string | number | NudgeSchedule | number[] | null> = {
+  const settings: Record<string, boolean | string | number | IntervalNudgeSettings | number[] | null> = {
     family_clan: dbRow.family_clan || false,
     l2w_clan: dbRow.l2w_clan || false,
     nudge_method: dbRow.nudge_method || 'disabled',
@@ -189,7 +189,7 @@ export async function buildClanSettingsView(guildId: string, clanName: string, c
       if (settingConfig.key === 'nudge_settings') {
         const nudgeMethod = settings['nudge_method'] as 'disabled' | 'interval' | 'hours_before_end';
         const nudgeChannel = settings['race_nudge_channel_id'];
-        const schedule = settings['race_nudge_schedule'] as NudgeSchedule;
+        const intervalSettings = settings['race_nudge_schedule'] as IntervalNudgeSettings | null;
         const hoursBeforeArray = settings['race_nudge_hours_before_array'] as number[] | null;
         const customMessage = settings['race_custom_nudge_message'];
 
@@ -206,32 +206,20 @@ export async function buildClanSettingsView(guildId: string, clanName: string, c
         lines.push(` * Channel: ${nudgeChannel ? `<#${nudgeChannel}>` : '*Not set*'}`);
 
         // Display schedule based on method
-        if (nudgeMethod === 'interval' && schedule && schedule.startHour !== null && schedule.intervalHours !== null) {
-          const { nudgeTimes } = NudgeTrackingScheduler.calculateNudgeContext(
-            schedule.startHour,
-            schedule.startMinute || 0,
-            schedule.intervalHours,
-          );
+        const nudgeSchedule = NudgeSchedule.fromClanSettings({
+          nudge_method: nudgeMethod,
+          race_nudge_start_hour: intervalSettings?.startHour ?? null,
+          race_nudge_start_minute: intervalSettings?.startHour != null ? (intervalSettings.startMinute ?? 0) : null,
+          race_nudge_interval_hours: intervalSettings?.intervalHours ?? null,
+          race_nudge_hours_before_array: hoursBeforeArray,
+        });
+        if (nudgeSchedule) {
           const now = new Date();
-          const todayDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-          const timeStrings = nudgeTimes.map((time) => {
-            const timestamp = new Date(todayDate);
-            timestamp.setUTCHours(time.hour, time.minute, 0, 0);
-            const unix = Math.floor(timestamp.getTime() / 1000);
-            return `<t:${unix}:t>`;
+          const timeStrings = nudgeSchedule.times.map((time, i) => {
+            const unix = Math.floor(nudgeSchedule.occurrenceOf(i + 1, now).getTime() / 1000);
+            return time.hoursBefore === undefined ? `<t:${unix}:t>` : `<t:${unix}:t> (${time.hoursBefore}h before)`;
           });
-          lines.push(` * Schedule: ${timeStrings.join(', ')}`);
-        } else if (nudgeMethod === 'hours_before_end' && hoursBeforeArray && hoursBeforeArray.length > 0) {
-          const now = new Date();
-          const warEndTime = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 9, 0, 0));
-          const timeStrings = hoursBeforeArray
-            .sort((a, b) => b - a)
-            .map((hoursBefore) => {
-              const nudgeTime = new Date(warEndTime.getTime() - hoursBefore * 60 * 60 * 1000);
-              const unix = Math.floor(nudgeTime.getTime() / 1000);
-              return `<t:${unix}:t> (${hoursBefore}h before)`;
-            });
-          lines.push(` * Schedule: ${timeStrings.join(',')}`);
+          lines.push(` * Schedule: ${timeStrings.join(nudgeMethod === 'interval' ? ', ' : ',')}`);
         } else if (nudgeMethod !== 'disabled') {
           lines.push(` * Schedule: *Not set*`);
         }

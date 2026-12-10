@@ -82,42 +82,13 @@ const command: Command = {
     // sendNudge() will call initializeOrUpdateRace() internally, so we just need to pass clan data
     const scheduledNudge = clanData;
 
-    // Calculate nudge context based on schedule
-    let currentNudgeNumber: number | undefined;
-    let totalNudges: number | undefined;
-
-    if (scheduledNudge.nudge_method === 'interval') {
-      if (
-        scheduledNudge.race_nudge_start_hour !== null &&
-        scheduledNudge.race_nudge_start_minute !== null &&
-        scheduledNudge.race_nudge_interval_hours !== null
-      ) {
-        const nudgeContext = NudgeTrackingScheduler.calculateNudgeContext(
-          scheduledNudge.race_nudge_start_hour,
-          scheduledNudge.race_nudge_start_minute,
-          scheduledNudge.race_nudge_interval_hours,
-        );
-        currentNudgeNumber = nudgeContext.currentNudgeNumber;
-        totalNudges = nudgeContext.totalNudges;
-      }
-    } else if (scheduledNudge.nudge_method === 'hours_before_end') {
-      if (scheduledNudge.race_nudge_hours_before_array && scheduledNudge.race_nudge_hours_before_array.length > 0) {
-        const nudgeContext = NudgeTrackingScheduler.calculateHoursBeforeEndContext(
-          scheduledNudge.race_nudge_hours_before_array,
-        );
-        currentNudgeNumber = nudgeContext.currentNudgeNumber;
-        totalNudges = nudgeContext.totalNudges;
-      }
-    }
-
     // Use shared sendNudge method from scheduler
     try {
       await NudgeTrackingScheduler.sendNudge(
         interaction.client,
         scheduledNudge,
         true,
-        currentNudgeNumber,
-        totalNudges,
+        undefined, // position comes from the clan's nudge schedule
         interaction.user.id,
       );
       await interaction.editReply(`✅ Nudge sent to <#${scheduledNudge.race_nudge_channel_id}>!`);

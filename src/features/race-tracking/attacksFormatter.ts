@@ -2,6 +2,7 @@ import { Guild } from 'discord.js';
 import { pool } from '../../db.js';
 import type { ParticipantWithAttacks } from './types.js';
 import { getEmoji } from '../../utils/emoji.js';
+import type { NudgePosition } from './nudgeSchedule.js';
 
 export interface FormattedParticipant extends ParticipantWithAttacks {
   hasChannelAccess?: boolean;
@@ -14,12 +15,18 @@ export interface FormatOptions {
   channelId?: string;
   /** Guild to check permissions in */
   guild?: Guild;
-  /** Current nudge number (1-based) for attacking-late logic */
-  currentNudgeNumber?: number;
-  /** Total nudges in the cycle for attacking-late logic */
-  totalNudges?: number;
-  /** All nudge times for calculating next full nudge */
-  nudgeTimes?: Array<{ hour: number; minute: number; hoursBefore?: number }>;
+  /** Which scheduled nudge this is, for the attacking-late (full-ping) logic */
+  nudge?: NudgePosition;
+}
+
+/** Attacking-late players are left out of nudges before the schedule's full-ping half. */
+function isAttackingLateSkipped(participant: ParticipantWithAttacks, options: FormatOptions): boolean {
+  return (
+    !!(participant.isAttackingLate || participant.isPermanentAttackingLate) &&
+    !participant.isReplacementPlayer &&
+    !!options.nudge &&
+    !options.nudge.schedule.isFullPing(options.nudge.number)
+  );
 }
 
 /**
@@ -138,17 +145,8 @@ export function formatParticipantLine(participant: FormattedParticipant, options
 
   // Skip attacking-late players for first half of nudges (only if there are multiple nudges)
   // Don't apply this logic to replacement players
-  if (
-    (participant.isAttackingLate || participant.isPermanentAttackingLate) &&
-    !participant.isReplacementPlayer &&
-    options.currentNudgeNumber &&
-    options.totalNudges &&
-    options.totalNudges > 1
-  ) {
-    const skipCount = Math.ceil(options.totalNudges / 2);
-    if (options.currentNudgeNumber <= skipCount) {
-      shouldMention = false;
-    }
+  if (isAttackingLateSkipped(participant, options)) {
+    shouldMention = false;
   }
 
   // Player mention or name
@@ -182,11 +180,11 @@ export function formatParticipantLine(participant: FormattedParticipant, options
   // Only show clock if they're being skipped due to attacking-late logic (only when there are multiple nudges)
   // Don't show for replacement players
   if (
-    (participant.isAttackingLate || participant.isPermanentAttackingLate) &&
+    !!(participant.isAttackingLate || participant.isPermanentAttackingLate) &&
     !participant.isReplacementPlayer &&
     !shouldMention &&
-    options.totalNudges &&
-    options.totalNudges > 1
+    options.nudge &&
+    options.nudge.schedule.total > 1
   ) {
     line += ' ⏰';
   }
@@ -301,20 +299,7 @@ export function buildFooterLegend(participants: FormattedParticipant[], options:
   // Only show attacking-late legend if there are players who ARE attacking late but NOT being pinged yet
   // (and only if there are multiple nudges)
   // Exclude replacement players from this check
-  const hasAttackingLateWithoutPing = filteredParticipants.some((p) => {
-    if ((!p.isAttackingLate && !p.isPermanentAttackingLate) || p.isReplacementPlayer) return false;
-
-    // Only show if there are multiple nudges
-    if (!options.totalNudges || options.totalNudges <= 1) return false;
-
-    // Check if they would be skipped (same logic as formatParticipantLine)
-    if (options.currentNudgeNumber && options.totalNudges) {
-      const skipCount = Math.ceil(options.totalNudges / 2);
-      return options.currentNudgeNumber <= skipCount; // Only show if currently skipped
-    }
-
-    return false;
-  });
+  const hasAttackingLateWithoutPing = filteredParticipants.some((p) => isAttackingLateSkipped(p, options));
 
   const hasLeftClan = filteredParticipants.some((p) => !p.isInClan);
   const hasLockedUsers = options.mentionUsers && filteredParticipants.some((p) => p.hasChannelAccess === false);
@@ -328,31 +313,11 @@ export function buildFooterLegend(participants: FormattedParticipant[], options:
     let attackingLateText = '⏰ = Attacking late';
 
     // Add next full nudge time if available
-    if (options.currentNudgeNumber && options.totalNudges && options.nudgeTimes && options.totalNudges > 1) {
-      const skipCount = Math.ceil(options.totalNudges / 2);
-      const nextFullNudgeIndex = skipCount; // Index for the first nudge that pings them
-      const nextNudgeTime = options.nudgeTimes[nextFullNudgeIndex];
-
-      if (nextNudgeTime) {
-        // Calculate Unix timestamp for the next occurrence of this time
-        const now = new Date();
-        const nextDate = new Date(
-          Date.UTC(
-            now.getUTCFullYear(),
-            now.getUTCMonth(),
-            now.getUTCDate(),
-            nextNudgeTime.hour,
-            nextNudgeTime.minute,
-            0,
-          ),
-        );
-
-        // If the time has already passed today, add a day
-        if (nextDate.getTime() < now.getTime()) {
-          nextDate.setUTCDate(nextDate.getUTCDate() + 1);
-        }
-
-        const unixTimestamp = Math.floor(nextDate.getTime() / 1000);
+    if (options.nudge) {
+      const now = new Date();
+      const next = options.nudge.schedule.nextFullPing(now);
+      if (next !== null) {
+        const unixTimestamp = Math.floor(options.nudge.schedule.occurrenceOf(next, now).getTime() / 1000);
         attackingLateText += ` (next ping: <t:${unixTimestamp}:t>)`;
       }
     }
