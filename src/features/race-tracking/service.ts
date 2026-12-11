@@ -629,32 +629,6 @@ export async function updateParticipantTracking(
   }
 }
 
-/**
- * Get Discord user IDs for linked player tags.
- *
- * @param guildId - Discord guild ID
- * @param playertags - Array of player tags to look up
- * @returns Map of playerTag -> userId
- */
-export async function getLinkedPlayers(guildId: string, playertags: string[]): Promise<Map<string, string>> {
-  // TODO: Implement
-  // Join user_playertags table to get discord ids
-  // Return as Map for easy lookup
-
-  const linkedPlayers = new Map<string, string>();
-
-  const result = await pool.query(
-    `SELECT playertag, discord_id FROM user_playertags WHERE guild_id = $1 AND playertag = ANY($2)`,
-    [guildId, playertags],
-  );
-
-  for (const row of result.rows) {
-    linkedPlayers.set(row.playertag, row.discord_id);
-  }
-
-  return linkedPlayers;
-}
-
 export function detectSeasonId(rrLog: RiverRaceLogSuccess, raceData: CurrentRiverRace): number | null {
   if (rrLog.items.length === 0) {
     return null;

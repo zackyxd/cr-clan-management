@@ -56,7 +56,7 @@ const ROSTERED_BG = { red: 1.0, green: 0.87, blue: 0.4 };
 // Column widths in pixels (notes column wider for text)
 const COL_WIDTHS = [95, 135, 80, 90, 90, 90, 90, 200];
 
-// Matches LINEUP_BLOCK_WIDTH in lineupOrder.ts (cols per clan block including gap)
+// Matches LINEUP_BLOCK_WIDTH in the lineups autofill (cols per clan block including gap)
 const LINEUP_BLOCK_WIDTH = 7;
 const AVERAGES_WEEK_START_COL = 5;
 

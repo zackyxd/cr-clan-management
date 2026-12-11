@@ -30,6 +30,13 @@ src/api/testApiLimiter.ts
 # API fixtures (keep directory structure, ignore actual response data)
 src/api/fixtures/**/*.json
 !src/api/fixtures/**/*.example.json
+# Fixtures that tests read are tracked, so `npm test` passes on a clean clone
+!src/api/fixtures/getCurrentRiverRace/#LUR8GG9U.json
+!src/api/fixtures/getRiverRaceLog/#LUR8GG9U.json
+!src/api/fixtures/getClan/#LUR8GG9U.json
+!src/api/fixtures/getClan/#9U82JJ0Y.json
+!src/api/fixtures/getPlayer/#8JJJ0YLJ.json
+!src/api/fixtures/getPlayer/#8JQV8PR0Q.json
 RACE_TRACKING_TODO.md
 src/services/workers/notificationWorker.ts
 src/services/workers/apiWorker.ts
