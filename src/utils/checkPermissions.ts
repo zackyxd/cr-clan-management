@@ -56,7 +56,21 @@ export function checkPermissions(item: string, member: GuildMember, requiredRole
  * staff (e.g. to show an extra option), such as before calling showModal().
  */
 export async function isStaffMember(interaction: InteractionTypes, level: RoleLevel): Promise<boolean> {
-  if (!interaction.guild) return false;
+  return (await staffAccessDenial(interaction, level, 'button')) === null;
+}
+
+/**
+ * Check, without replying or deferring, whether the member has staff access at `level`.
+ * Returns null when allowed, otherwise the embed explaining why not (for the caller to send).
+ */
+export async function staffAccessDenial(
+  interaction: InteractionTypes,
+  level: RoleLevel,
+  interactionType: 'command' | 'button' | 'modal' | 'select menu',
+): Promise<EmbedBuilder | null> {
+  if (!interaction.guild) {
+    return new EmbedBuilder().setDescription('❌ This can only be used in a server.').setColor(EmbedColor.WARNING);
+  }
 
   const guildId = interaction.guild.id;
   const member = await interaction.guild.members.fetch(interaction.user.id);
@@ -66,7 +80,7 @@ export async function isStaffMember(interaction: InteractionTypes, level: RoleLe
     PermissionsBitField.Flags.Administrator,
     PermissionsBitField.Flags.ManageGuild,
   ]);
-  if (isOwner || hasAdmin) return true;
+  if (isOwner || hasAdmin) return null;
 
   const getRoles = await pool.query(buildCheckHasRoleQuery(guildId));
   const { lower_leader_role_id, higher_leader_role_id } = getRoles.rows[0] ?? {};
@@ -76,7 +90,15 @@ export async function isStaffMember(interaction: InteractionTypes, level: RoleLe
   else if (level === 'higher') requiredRoleIds = higher_leader_role_id || [];
   else if (level === 'either') requiredRoleIds = [...(lower_leader_role_id || []), ...(higher_leader_role_id || [])];
 
-  return requiredRoleIds.filter(Boolean).some((roleId: string) => member?.roles.cache.has(roleId));
+  if (requiredRoleIds.filter(Boolean).length === 0) {
+    const description =
+      level === 'either'
+        ? 'One of the server admins needs to set up staff roles with `/set-staff-roles` before you can use this.'
+        : `The **${level}** leadership role has not been configured yet. Please ask a server admin to run \`/set-staff-roles\` to configure it.`;
+    return new EmbedBuilder().setDescription(description).setColor(EmbedColor.WARNING);
+  }
+
+  return checkPermissions(interactionType, member!, requiredRoleIds) ?? null;
 }
 
 function deferInteraction(interaction: InteractionTypes, ephemeral = false) {

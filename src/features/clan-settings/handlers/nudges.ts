@@ -20,7 +20,6 @@ import {
 } from 'discord.js';
 import { pool } from '../../../db.js';
 import { makeCustomId, parseCustomId } from '../../../utils/customId.js';
-import { checkPerms } from '../../../utils/checkPermissions.js';
 import type { ClanSettingsData } from '../types.js';
 import { clanSettingsService } from '../service.js';
 import { updateClanSettingsView } from './helpers.js';
@@ -212,9 +211,8 @@ export class NudgesHandler {
       const hoursBeforeEndStr = interaction.fields.getTextInputValue('hours_before_end').trim();
       const customMessage = interaction.fields.getTextInputValue('nudge_custom_message').trim();
 
-      // Check permissions (defers interaction if hideNoPerms is true)
-      const allowed = await checkPerms(interaction, 'modal', 'either', { hideNoPerms: true });
-      if (!allowed) return;
+      // Access is enforced by the route (staff); acknowledge the submit.
+      await interaction.deferUpdate();
 
       const client = await pool.connect();
       try {

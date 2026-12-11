@@ -3,7 +3,7 @@
  * Pure dispatcher - all business logic is in handlers
  */
 
-import { ButtonInteraction, MessageFlags, ModalSubmitInteraction, StringSelectMenuInteraction } from 'discord.js';
+import { ButtonInteraction, MessageFlags, StringSelectMenuInteraction } from 'discord.js';
 import type { ParsedCustomId } from '../../types/ParsedCustomId.js';
 import { checkPerms } from '../../utils/checkPermissions.js';
 import { buildClanSettingsView, getSelectMenuRowBuilder } from './config.js';
@@ -17,33 +17,23 @@ import { RacePingsHandler } from './handlers/racePings.js';
 import { ClanLogsHandler } from './handlers/clanlogs.js';
 import { StatsColorsHandler } from './handlers/statsColors.js';
 import logger from '../../logger.js';
+import { button, modal, select, type Route } from '../../infrastructure/handlers/routes.js';
 
 export class ClanSettingsInteractionRouter {
-  /**
-   * Route button interactions to appropriate handlers
-   */
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action, extra } = parsed;
-    switch (action) {
-      case 'clanSettings':
-        await this.handleClanSettingsToggle(interaction, extra);
-        break;
-
-      case 'clanSettingsShowModal':
-        await this.handleShowModal(interaction, extra);
-        break;
-
-      case 'clanSettingsAction':
-        await this.handleClanSettingsAction(interaction, extra);
-        break;
-
-      default:
-        await interaction.reply({
-          content: 'Unknown clan settings action.',
-          flags: MessageFlags.Ephemeral,
-        });
-    }
-  }
+  /** Every clan settings interaction (from /clan-settings). */
+  static readonly routes: Route[] = [
+    select('clanSettings', 'staff', (i) => this.handleClanSelectMenu(i)),
+    // Toggles: invites_enabled additionally needs the higher tier (checked in the handler).
+    button('clanSettings', 'staff', (i, p) => this.handleClanSettingsToggle(i, p.extra)),
+    button('clanSettingsShowModal', 'staff', (i, p) => this.handleShowModal(i, p.extra)),
+    button('clanSettingsAction', 'higherStaff', (i, p) => this.handleClanSettingsAction(i, p.extra)),
+    modal('clanSettings_clan_settings', 'staff', (i) => ClanSettingsHandler.handleModal(i)),
+    modal('clanSettings_race_nudge_channel_id', 'staff', (i) => ChannelsHandler.handleModal(i, 'race_nudge_channel_id')),
+    modal('clanSettings_nudge_settings', 'staff', (i) => NudgesHandler.handleModal(i)),
+    modal('clanSettings_race_ping_settings', 'staff', (i) => RacePingsHandler.handleModal(i)),
+    modal('clanSettings_clan_logs_settings', 'staff', (i) => ClanLogsHandler.handleModal(i)),
+    modal('clanSettings_stats_colors', 'staff', (i) => StatsColorsHandler.handleModal(i)),
+  ];
 
   /**
    * Show/display modal to user (when button clicked)
@@ -69,13 +59,6 @@ export class ClanSettingsInteractionRouter {
     }
 
     const { settingKey: action, clantag, clanName, guildId } = settingsData;
-
-    // Check permissions
-    const allowed = await checkPerms(interaction, 'button', 'either', {
-      hideNoPerms: true,
-      skipDefer: true,
-    });
-    if (!allowed) return;
 
     // Handle different modal types
     switch (action) {
@@ -118,64 +101,6 @@ export class ClanSettingsInteractionRouter {
     }
   }
 
-  /**
-   * Route modal submission interactions to appropriate handlers
-   */
-  static async handleModalSubmit(interaction: ModalSubmitInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
-
-    switch (action) {
-      case 'clanSettings_clan_settings':
-        await ClanSettingsHandler.handleModal(interaction);
-        break;
-
-      case 'clanSettings_race_nudge_channel_id':
-        await ChannelsHandler.handleModal(interaction, 'race_nudge_channel_id');
-        break;
-
-      case 'clanSettings_nudge_settings':
-        await NudgesHandler.handleModal(interaction);
-        break;
-
-      case 'clanSettings_race_ping_settings':
-        await RacePingsHandler.handleModal(interaction);
-        break;
-
-      case 'clanSettings_clan_logs_settings':
-        await ClanLogsHandler.handleModal(interaction);
-        break;
-
-      case 'clanSettings_stats_colors':
-        await StatsColorsHandler.handleModal(interaction);
-        break;
-
-      default:
-        await interaction.reply({
-          content: 'Unknown clan settings modal.',
-          flags: MessageFlags.Ephemeral,
-        });
-    }
-  }
-
-  /**
-   * Route select menu interactions to appropriate handlers
-   */
-  static async handleSelectMenu(interaction: StringSelectMenuInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
-
-    switch (action) {
-      case 'clanSettings':
-        await this.handleClanSelectMenu(interaction);
-        break;
-
-      default:
-        await interaction.reply({
-          content: 'Unknown clan settings select menu.',
-          flags: MessageFlags.Ephemeral,
-        });
-    }
-  }
-
   // Private handlers for each specific interaction
 
   /**
@@ -207,12 +132,7 @@ export class ClanSettingsInteractionRouter {
 
       const { settingKey: featureName, guildId: _guildId } = settingsData;
 
-      // Check permissions
-      const allowed = await checkPerms(interaction, 'button', 'higher', {
-        hideNoPerms: true,
-        deferEphemeral: true,
-      });
-      if (!allowed) return;
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
       // Handle different actions
 

@@ -14,16 +14,19 @@ import { EmbedColor } from '../../types/EmbedUtil.js';
 import { parseInviteLink } from './utils.js';
 import { processInviteLinkUpdate } from './messageManager.js';
 import logger from '../../logger.js';
-import { checkPerms } from '../../utils/checkPermissions.js';
+import { button, modal, type Route } from '../../infrastructure/handlers/routes.js';
 
 export class ClanInvitesInteractionRouter {
+  static readonly routes: Route[] = [
+    button('clanInviteRefresh', 'staff', (i, p) => this.handleClanInviteRefresh(i, p)),
+    modal('clanInviteUpdate', 'staff', (i, p) => this.handleUpdateInviteModal(i, p.guildId)),
+  ];
+
   /**
    * Handle "Update Link" button - opens modal for user to paste invite link
    */
   static async handleClanInviteRefresh(interaction: ButtonInteraction, parsed: ParsedCustomId) {
     const { guildId } = parsed;
-    const allowed = await checkPerms(interaction, 'button', 'either', { hideNoPerms: true, skipDefer: true });
-    if (!allowed) return;
     // Show modal for user to input invite link
     const modal = new ModalBuilder()
       .setCustomId(makeCustomId('m', 'clanInviteUpdate', guildId, { cooldown: 5 }))
@@ -39,34 +42,6 @@ export class ClanInvitesInteractionRouter {
       );
 
     await interaction.showModal(modal);
-  }
-
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
-    if (action === 'clanInviteRefresh') {
-      await this.handleClanInviteRefresh(interaction, parsed);
-    } else {
-      await interaction.reply({
-        content: 'Unknown action for clan invites.',
-        flags: MessageFlags.Ephemeral,
-      });
-    }
-  }
-
-  /**
-   * Handle modal submissions for clan invites
-   */
-  static async handleModal(interaction: ModalSubmitInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action, guildId } = parsed;
-
-    if (action === 'clanInviteUpdate') {
-      await this.handleUpdateInviteModal(interaction, guildId);
-    } else {
-      await interaction.reply({
-        content: 'Unknown modal action for clan invites.',
-        flags: MessageFlags.Ephemeral,
-      });
-    }
   }
 
   /**

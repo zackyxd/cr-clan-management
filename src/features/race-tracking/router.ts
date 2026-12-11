@@ -5,19 +5,14 @@ import { Timer } from '../../utils/timing.js';
 import { postRacePingsToChannels } from './service.js';
 import { buildAttackingLateInfo } from './attackingLateInfo.js';
 import logger from '../../logger.js';
+import { button, type Route } from '../../infrastructure/handlers/routes.js';
 
 export class RaceTrackingInteractionRouter {
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
-
-    if (action === 'nudgeAttackingLate') {
-      await this.handleNudgeAttackingLate(interaction, parsed);
-    } else if (action === 'nudgeReplaceMe') {
-      await this.handleNudgeReplaceMe(interaction, parsed);
-    } else {
-      await interaction.reply({ content: 'Unknown button for race tracking.', flags: MessageFlags.Ephemeral });
-    }
-  }
+  /** Buttons under a nudge, for the members being pinged. */
+  static readonly routes: Route[] = [
+    button('nudgeAttackingLate', 'anyone', (i, p) => this.handleNudgeAttackingLate(i, p)),
+    button('nudgeReplaceMe', 'anyone', (i, p) => this.handleNudgeReplaceMe(i, p)),
+  ];
 
   private static async handleNudgeReplaceMe(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });

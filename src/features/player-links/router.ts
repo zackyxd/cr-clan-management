@@ -1,6 +1,7 @@
 import { ButtonInteraction, EmbedBuilder, GuildMember, MessageFlags, StringSelectMenuInteraction } from 'discord.js';
 import { ParsedCustomId } from '../../types/ParsedCustomId.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
+import { button, select, type Route } from '../../infrastructure/handlers/routes.js';
 import logger from '../../logger.js';
 import { playerEmbedCache } from '../../cache/playerEmbedCache.js';
 
@@ -9,18 +10,14 @@ import { playerEmbedCache } from '../../cache/playerEmbedCache.js';
  * Handles all interactions related to player linking
  */
 export class PlayerLinksInteractionRouter {
-  /**
-   * Handle button interactions
-   */
-  static async handleButton(interaction: ButtonInteraction, parsed: ParsedCustomId): Promise<void> {
-    const { action } = parsed;
+  static readonly routes: Route[] = [
+    // The rename button on a /link result renames the linked member: staff only, like /link.
+    button('link_rename', 'staff', (i, p) => this.handleRenameButton(i, p)),
+    // /players account picker; anyone viewing the message may browse.
+    select('players_select', 'anyone', (i) => this.handlePlayersSelect(i)),
+  ];
 
-    if (action === 'link_rename') {
-      await this.handleRenameButton(interaction, parsed);
-    }
-  }
-
-  static async handleSelectMenu(interaction: StringSelectMenuInteraction, _parsed: ParsedCustomId): Promise<void> {
+  private static async handlePlayersSelect(interaction: StringSelectMenuInteraction): Promise<void> {
     const playertag = interaction.values[0];
     const metadata = interaction.message.interactionMetadata;
     const interactionId = metadata?.id;
