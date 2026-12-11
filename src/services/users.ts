@@ -1,5 +1,6 @@
+import { clashApiErrorEmbed } from '../utils/clashApiErrorEmbed.js';
 import { PoolClient } from 'pg';
-import { CR_API, FetchError, normalizeTag } from '../api/CR_API.js';
+import { CR_API, normalizeTag } from '../api/CR_API.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 import { buildFindLinkedDiscordId, buildInsertPlayerLinkQuery, buildUnlinkPlayertag } from '../sql_queries/users.js';
 import { EmbedColor } from '../types/EmbedUtil.js';
@@ -14,14 +15,11 @@ export async function linkUser(
   playertag: string,
 ): Promise<{ embed: EmbedBuilder; player_name?: string; components?: ActionRowBuilder[] }> {
   playertag = normalizeTag(playertag);
-  const confirmPlayerExists = await CR_API.getPlayer(playertag);
-  if ('error' in confirmPlayerExists) {
-    const fetchError = confirmPlayerExists as FetchError;
-    return {
-      embed:
-        fetchError.embed ?? new EmbedBuilder().setDescription(`Failed to fetch ${playertag}`).setColor(EmbedColor.FAIL),
-    };
+  const playerRes = await CR_API.getPlayer(playertag);
+  if (!playerRes.ok) {
+    return { embed: clashApiErrorEmbed(playerRes.error) };
   }
+  const confirmPlayerExists = playerRes.data;
 
   // Get player username from API response
   const playerUsername = confirmPlayerExists.name;

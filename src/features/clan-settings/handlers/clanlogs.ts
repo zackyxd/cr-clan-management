@@ -15,7 +15,7 @@ import logger from '../../../logger.js';
 import { makeCustomId, parseCustomId } from '../../../utils/customId.js';
 import { checkPerms } from '../../../utils/checkPermissions.js';
 import { clanSettingsService } from '../service.js';
-import { CR_API, isFetchError, normalizeTag } from '../../../api/CR_API.js';
+import { CR_API, normalizeTag } from '../../../api/CR_API.js';
 
 export class ClanLogsHandler {
   /**
@@ -313,14 +313,15 @@ export class ClanLogsHandler {
       }
 
       // Fetch the current roster from the API first — if this fails, abort entirely so no roles are touched.
-      const clanData = await CR_API.getClan(clantag);
-      if (isFetchError(clanData)) {
+      const clanRes = await CR_API.getClan(clantag);
+      if (!clanRes.ok) {
         await interaction.followUp({
-          content: `❌ Failed to fetch clan data from the API (${clanData.reason}). Please try again.`,
+          content: `❌ Failed to fetch clan data from the API (${clanRes.error.reason}). Please try again.`,
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
+      const clanData = clanRes.data;
       const currentTags = new Set(clanData.memberList.map((m) => normalizeTag(m.tag)));
 
       const guild = interaction.guild;

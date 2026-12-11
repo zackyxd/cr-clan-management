@@ -53,3 +53,18 @@ Domain language for the CR Management bot. Use these names in code, commits, and
   - **retry with backoff** (`ctx.retryWithBackoff`): the first attempt runs inside the tick. Later attempts run on timers that the job owns, so they don't hold the tick open and stopping the job cancels them.
 - **Tick**: one run of a job. It is a plain function, so tests call it directly without timers.
 - **Shutdown**: on SIGINT or SIGTERM, every job stops and pending retries are cancelled. Ticks and retry attempts that are already running get up to 10s to finish. Then the Discord client and the DB pool close.
+
+## Clash API
+
+- **Clash API call**: every Clash Royale API read goes through `CR_API` (`src/api/CR_API.ts`). A call returns a **Clash result**: `{ ok: true, data }` with schema-validated data, or `{ ok: false, error }`.
+- **Clash API error**: why a call failed. `kind` is one of:
+  - `notFound`: the tag doesn't exist.
+  - `unavailable`: the API or proxy failed, even after retries.
+  - `auth`: the API key was rejected.
+  - `schema`: the data doesn't match what the bot expects. It is logged with the zod issues.
+
+  The error also carries the `entity` (player or clan) and the normalized `tag`. It has no Discord types; `clashApiErrorEmbed` turns it into a user-facing embed.
+- **Transport**: how `CR_API` gets raw JSON.
+  - The **HTTP transport** rate-limits each attempt. It retries transient failures twice with backoff, and the backoff happens outside the limiter.
+  - The **fixture transport** serves `src/api/fixtures/<endpoint>/<tag>.json`.
+  - Tests always use fixtures. `CR_API_LIVE_TESTS=1` runs the live contract test.

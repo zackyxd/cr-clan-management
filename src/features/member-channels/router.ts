@@ -1,3 +1,4 @@
+import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import {
   ModalSubmitInteraction,
   StringSelectMenuInteraction,
@@ -21,7 +22,7 @@ import type { ParsedCustomId } from '../../types/ParsedCustomId.js';
 import { makeCustomId } from '../../utils/customId.js';
 import { pool } from '../../db.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
-import { CR_API, FetchError, normalizeTag, royaleApiLink } from '../../api/CR_API.js';
+import { CR_API, normalizeTag, royaleApiLink } from '../../api/CR_API.js';
 import { clanInviteService } from '../clan-invites/service.js';
 import { MemberData } from '../../utils/memberChannelHelpers.js';
 import { buildMemberChannelCheckUI } from '../../utils/memberChannelCheckHelpers.js';
@@ -1146,20 +1147,14 @@ export class MemberChannelInteractionRouter {
       statusTitle = 'L2W';
     } else {
       const clanInfo = await CR_API.getClan(members.rows[0].clantag_focus);
-      if ('error' in clanInfo) {
+      if (!clanInfo.ok) {
         await interaction.editReply({
-          embeds: [
-            clanInfo.embed ?? new EmbedBuilder().setDescription('❌ Failed to fetch clan information.').setColor('Red'),
-          ],
+          embeds: [clashApiErrorEmbed(clanInfo.error)],
         });
         return;
       }
-      if (!clanInfo) {
-        await interaction.editReply({ content: '❌ Failed to fetch clan info from API.' });
-        return;
-      }
 
-      clanMemberTags = new Set(clanInfo.memberList.map((m) => m.tag));
+      clanMemberTags = new Set(clanInfo.data.memberList.map((m) => m.tag));
       statusTitle = members.rows[0].clan_name_focus;
     }
 
@@ -1429,21 +1424,14 @@ export class MemberChannelInteractionRouter {
 
       // Fetch clan info
       const clanInfo = await CR_API.getClan(clantagFocus);
-      if ('error' in clanInfo) {
-        const fetchError = clanInfo as FetchError;
-        const embed =
-          fetchError.embed ?? new EmbedBuilder().setDescription('❌ Failed to fetch clan information.').setColor('Red');
+      if (!clanInfo.ok) {
         await interaction.editReply({
-          embeds: [embed],
+          embeds: [clashApiErrorEmbed(clanInfo.error)],
         });
         return;
       }
-      if (!clanInfo) {
-        await interaction.editReply({ content: '❌ Failed to fetch clan info from API.' });
-        return;
-      }
 
-      clanMemberTags = new Set(clanInfo.memberList.map((m) => m.tag));
+      clanMemberTags = new Set(clanInfo.data.memberList.map((m) => m.tag));
       focusName = clanNameFocus;
     }
 
@@ -1740,8 +1728,8 @@ export class MemberChannelInteractionRouter {
         activeInvite = l2wActiveInvites.length > 0 ? l2wActiveInvites : null;
       } else {
         // Fetch clan info to check member status
-        const clanInfo = await CR_API.getClan(clantagFocus);
-        if ('error' in clanInfo || !clanInfo) {
+        const clanRes = await CR_API.getClan(clantagFocus);
+        if (!clanRes.ok) {
           // If can't fetch clan info, just ping everyone
           if (!channel.isSendable()) return;
           await channel.send({
@@ -1754,7 +1742,7 @@ export class MemberChannelInteractionRouter {
         activeInvite = await clanInviteService.getActiveInvite(guildId, clantagFocus);
 
         // Create a Set of clan member tags for fast lookup
-        clanMemberTags = new Set(clanInfo.memberList.map((m) => m.tag));
+        clanMemberTags = new Set(clanRes.data.memberList.map((m) => m.tag));
         focusName = clanNameFocus;
       }
 
@@ -2151,11 +2139,11 @@ export class MemberChannelInteractionRouter {
     // Rebuild the embed with delete count warning
     let embedDescription = '';
     if (result.rows[0].clantag_focus) {
-      const clanData = await CR_API.getClan(result.rows[0].clantag_focus);
-      if (!('error' in clanData)) {
+      const clanRes = await CR_API.getClan(result.rows[0].clantag_focus);
+      if (clanRes.ok) {
         embedDescription =
           `**Clan:** ${result.rows[0].clan_name_focus} (${result.rows[0].clantag_focus})\n` +
-          `**Clan Members:** ${clanData.members}/50\n` +
+          `**Clan Members:** ${clanRes.data.members}/50\n` +
           `**Channel Members:** ${totalMembers}\n` +
           `**Accounts Selected:** ${totalAccounts}\n` +
           `**Last Ping:** ${result.rows[0].last_ping ? new Date(result.rows[0].last_ping).toLocaleString() : 'N/A'}\n\n` +

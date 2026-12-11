@@ -1,7 +1,7 @@
 import { sheets_v4 } from 'googleapis';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { getClan, isFetchError, normalizeTag } from '../../api/CR_API.js';
+import { CR_API, normalizeTag } from '../../api/CR_API.js';
 import { colToLetter, getAuthenticatedSheetsClient } from './statsUtil.js';
 import { isGuildStatsCommandRunning } from '../../commands/stats_commands/stats.js';
 
@@ -72,11 +72,14 @@ async function fillLeagueKicksSheet(
     const clanTag = clanTagByAbbrev.get(abbrev.toLowerCase());
     if (!clanTag) continue;
 
-    const clanData = await getClan(clanTag);
-    if (isFetchError(clanData)) {
-      logger.warn(`Skipping kicks autofill for ${league} ${abbrev} in guild ${guildId}: clan fetch failed`);
+    const clanRes = await CR_API.getClan(clanTag);
+    if (!clanRes.ok) {
+      logger.warn(
+        `Skipping kicks autofill for ${league} ${abbrev} in guild ${guildId}: clan fetch failed (${clanRes.error.kind})`,
+      );
       continue;
     }
+    const clanData = clanRes.data;
 
     const tags = clanData.memberList.map((m) => normalizeTag(m.tag)).slice(0, KICKS_DATA_ROWS);
     const paddedTags = [...tags, ...Array(KICKS_DATA_ROWS - tags.length).fill('')];

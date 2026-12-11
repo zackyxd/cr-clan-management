@@ -1,3 +1,4 @@
+import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import {
   ActionRowBuilder,
   ChatInputCommandInteraction,
@@ -12,7 +13,7 @@ import { Command } from '../../types/Command.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
 import { pool } from '../../db.js';
 import fastq from 'fastq';
-import { CR_API, FetchError, isFetchError, PlayerResult } from '../../api/CR_API.js';
+import { CR_API, type PlayerResult } from '../../api/CR_API.js';
 import { formatPlayerData } from '../../api/FORMAT_DATA.js';
 import { playerEmbedCache } from '../../cache/playerEmbedCache.js';
 import { makeCustomId } from '../../utils/customId.js';
@@ -78,7 +79,7 @@ const command: Command = {
     const queue = fastq.promise(fetchPlayerWorker, 5);
 
     // Add all playertags to queue and collect results
-    const results: (PlayerResult | FetchError)[] = await Promise.all(
+    const results: PlayerResult[] = await Promise.all(
       playertagData.map((row) => queue.push(row.playertag)),
     );
 
@@ -86,9 +87,9 @@ const command: Command = {
     const client = await pool.connect();
     try {
       for (const result of results) {
-        if (!('error' in result)) {
+        if (result.ok) {
           // Successfully fetched player data - update username if changed
-          await updateUsernameIfChanged(client, guild.id, result.tag, result.name);
+          await updateUsernameIfChanged(client, guild.id, result.data.tag, result.data.name);
         }
       }
     } finally {
@@ -97,13 +98,13 @@ const command: Command = {
 
     // Sort by expLevel -> Name
     results.sort((a, b) => {
-      const aLevel = 'error' in a ? 0 : a.expLevel;
-      const bLevel = 'error' in b ? 0 : b.expLevel;
+      const aLevel = a.ok ? a.data.expLevel : 0;
+      const bLevel = b.ok ? b.data.expLevel : 0;
 
       if (bLevel !== aLevel) return bLevel - aLevel;
 
-      const aName = 'error' in a ? (a.tag ?? '') : a.name;
-      const bName = 'error' in b ? (b.tag ?? '') : b.name;
+      const aName = a.ok ? a.data.name : a.error.tag;
+      const bName = b.ok ? b.data.name : b.error.tag;
 
       return aName.localeCompare(bName);
     });
@@ -114,8 +115,9 @@ const command: Command = {
 
     const embedMap = new Map<string, EmbedBuilder>();
     let firstEmbed: EmbedBuilder | undefined;
-    for (const player of results) {
-      if (!('error' in player)) {
+    for (const result of results) {
+      if (result.ok) {
+        const player = result.data;
         const embed = formatPlayerData(player);
 
         if (embed) {
@@ -132,20 +134,17 @@ const command: Command = {
           }
         }
       } else {
-        // player is a FetchError here
-        if (isFetchError(player)) {
-          if (player.embed) {
-            embedMap.set(player.tag ?? player.reason ?? 'unknown', player.embed);
-            const previousName = storedUsernames.get(player.tag) || 'Unknown';
-            select.addOptions(
-              new StringSelectMenuOptionBuilder()
-                .setLabel(`${previousName} (Banned)`)
-                .setDescription(player.tag || 'Unknown')
-                .setValue(player.tag ?? player.reason ?? 'unknown'),
-            );
-            if (!firstEmbed) firstEmbed = player.embed;
-          }
-        }
+        const { error } = result;
+        const errorEmbed = clashApiErrorEmbed(error);
+        embedMap.set(error.tag, errorEmbed);
+        const previousName = storedUsernames.get(error.tag) || 'Unknown';
+        select.addOptions(
+          new StringSelectMenuOptionBuilder()
+            .setLabel(`${previousName} (Banned)`)
+            .setDescription(error.tag || 'Unknown')
+            .setValue(error.tag),
+        );
+        if (!firstEmbed) firstEmbed = errorEmbed;
       }
     }
     playerEmbedCache.set(interaction.id, embedMap);

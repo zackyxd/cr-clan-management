@@ -17,7 +17,7 @@ import { handleRoleChanges } from './roleManager.js';
 import { buildUpdateActivitySnapshot } from '../../sql_queries/clans.js';
 import logger from '../../logger.js';
 import type { ClanActivityData, ClanChange } from './types.js';
-import { CR_API, isFetchError, type Clan } from '../../api/CR_API.js';
+import { CR_API, type Clan } from '../../api/CR_API.js';
 
 /**
  * Check a single clan for activity and process any changes
@@ -30,11 +30,12 @@ export async function checkClanActivity(client: Client, clanData: ClanActivityDa
 
   try {
     // Fetch current clan data from API
-    const newSnapshot = await CR_API.getClan(clantag);
-    if (isFetchError(newSnapshot)) {
-      logger.warn(`[ClanActivityService] Failed to fetch clan ${clantag} from API: ${newSnapshot.reason}`);
+    const snapshotRes = await CR_API.getClan(clantag);
+    if (!snapshotRes.ok) {
+      logger.warn(`[ClanActivityService] Failed to fetch clan ${clantag} from API: ${snapshotRes.error.reason}`);
       return;
     }
+    const newSnapshot = snapshotRes.data;
 
     // Detect changes
     const changes = detectClanChanges(clanData.last_activity_snapshot, newSnapshot);

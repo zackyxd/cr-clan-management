@@ -254,14 +254,15 @@ export class TicketInteractionRouter {
       const currentDiscordId = currentDiscordIdQuery.rows[0].discord_id;
 
       // Fetch player data to get username
-      const playerData = await CR_API.getPlayer(playertag);
-      if ('error' in playerData) {
+      const playerRes = await CR_API.getPlayer(playertag);
+      if (!playerRes.ok) {
         await interaction.editReply({
-          content: `⚠️ Could not fetch data for ${playertag}: ${playerData.error}`,
+          content: `⚠️ Could not fetch data for ${playertag}: ${playerRes.error.reason}`,
         });
         await client.query('ROLLBACK');
         return;
       }
+      const playerData = playerRes.data;
 
       // New account - relink to new discord id
       const relinkQuery = buildUpsertRelinkPlayertag(guildId, originalDiscordId, playertag, playerData.name);

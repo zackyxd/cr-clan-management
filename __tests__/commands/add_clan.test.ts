@@ -23,13 +23,16 @@ describe('/add-clan', () => {
 
     // Mock CR_API.getClan to always return a valid ClanResult object
     jest.spyOn(CR_API, 'getClan').mockImplementation(async (clantag: string) => ({
-      name: `Clash of Clams`,
-      clanWarTrophies: 1234,
-      description: 'nerd',
-      members: 5,
-      memberList: [{ name: 'Zacky' }, { name: 'Zacky2' }],
-      tag: clantag,
-    }));
+      ok: true,
+      data: {
+        name: `Clash of Clams`,
+        clanWarTrophies: 1234,
+        description: 'nerd',
+        members: 5,
+        memberList: [{ name: 'Zacky' }, { name: 'Zacky2' }],
+        tag: clantag,
+      },
+    }) as never);
   });
 
   afterEach(async () => {

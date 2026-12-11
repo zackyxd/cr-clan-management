@@ -6,8 +6,8 @@
  */
 
 import { pool } from '../../db.js';
-import { CR_API, isFetchError } from '../../api/CR_API.js';
-import type { Clan, CurrentRiverRace, CurrentRiverRaceLogResult } from '../../api/CR_API.js';
+import { CR_API } from '../../api/CR_API.js';
+import type { Clan, CurrentRiverRace, RiverRaceLogSuccess } from '../../api/CR_API.js';
 import type { RaceAttacksData, RaceHistoryData, RaceStatsData } from './types.js';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';
 import { EmbedColor } from '../../types/EmbedUtil.js';
@@ -121,12 +121,12 @@ export async function getRaceAttacksResult(
   seasonId: number | null,
   warWeek: number,
 ): Promise<RaceAttacksResult> {
-  const clanData = await CR_API.getClan(raceData.clan.tag);
-  if (isFetchError(clanData)) {
-    logger.error(`[getRaceAttacks] Failed to fetch clan data for ${raceData.clan.tag}: ${clanData.reason}`);
+  const clanRes = await CR_API.getClan(raceData.clan.tag);
+  if (!clanRes.ok) {
+    logger.error(`[getRaceAttacks] Failed to fetch clan data for ${raceData.clan.tag}: ${clanRes.error.reason}`);
     return { kind: 'apiUnavailable' };
   }
-  const data = await buildRaceAttacks(guildId, raceId, raceData, seasonId, warWeek, clanData);
+  const data = await buildRaceAttacks(guildId, raceId, raceData, seasonId, warWeek, clanRes.data);
   return data ? { kind: 'ok', data } : { kind: 'none' };
 }
 
@@ -655,8 +655,8 @@ export async function getLinkedPlayers(guildId: string, playertags: string[]): P
   return linkedPlayers;
 }
 
-export function detectSeasonId(rrLog: CurrentRiverRaceLogResult, raceData: CurrentRiverRace): number | null {
-  if (isFetchError(rrLog) || rrLog.items.length === 0) {
+export function detectSeasonId(rrLog: RiverRaceLogSuccess, raceData: CurrentRiverRace): number | null {
+  if (rrLog.items.length === 0) {
     return null;
   }
 
@@ -729,11 +729,13 @@ export async function postRacePingsToChannels(
 
   // Collect all player data and their associated clans
   for (const tag of playertags) {
-    const battleLog = await CR_API.getBattleLog(tag);
-    if (isFetchError(battleLog)) continue;
+    const battleLogRes = await CR_API.getBattleLog(tag);
+    if (!battleLogRes.ok) continue;
+    const battleLog = battleLogRes.data;
 
-    const player = await CR_API.getPlayer(tag);
-    if (isFetchError(player)) continue;
+    const playerRes = await CR_API.getPlayer(tag);
+    if (!playerRes.ok) continue;
+    const player = playerRes.data;
 
     const clansApplicable = new Set<string>();
 

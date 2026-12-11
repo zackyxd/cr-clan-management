@@ -10,7 +10,7 @@ import { Command } from '../../types/Command.js';
 import { makeCustomId } from '../../utils/customId.js';
 import { buildPreviewEmbeds, computeAverageRoleChanges } from '../../features/stats/averageRoles.js';
 import { checkPerms } from '../../utils/checkPermissions.js';
-import { normalizeTag, getPlayer, isFetchError, CR_API, type RiverRaceLogSuccess } from '../../api/CR_API.js';
+import { normalizeTag, CR_API, type RiverRaceLogSuccess } from '../../api/CR_API.js';
 import { pool } from '../../db.js';
 import {
   getAuthenticatedSheetsClient,
@@ -1264,21 +1264,21 @@ async function resolvePlayerInput(
     }
 
     const tag = res.rows[0].playertag;
-    const player = await getPlayer(tag);
-    if (isFetchError(player)) {
+    const playerRes = await CR_API.getPlayer(tag);
+    if (!playerRes.ok) {
       return { error: `❌ Could not fetch player info for \`${tag}\`.` };
     }
-    return { tag, name: player.name };
+    return { tag, name: playerRes.data.name };
   } else {
     const tag = normalizeTag(input.trim());
     if (!tag) {
       return { error: `❌ Invalid input \`${input}\`. Provide a player tag (\`#ABC123\`) or @mention.` };
     }
-    const player = await getPlayer(tag);
-    if (isFetchError(player)) {
+    const playerRes = await CR_API.getPlayer(tag);
+    if (!playerRes.ok) {
       return { error: `❌ Could not find player \`${tag}\`. Check the tag and try again.` };
     }
-    return { tag, name: player.name };
+    return { tag, name: playerRes.data.name };
   }
 }
 
@@ -1459,14 +1459,14 @@ const command: Command = {
 
         for (const familyClan of familyClans) {
           const rrLogAPI = await CR_API.getRiverRaceLog(familyClan.clantag);
-          if (isFetchError(rrLogAPI)) {
+          if (!rrLogAPI.ok) {
             noDataClans.push(familyClan.abbreviation || familyClan.clan_name || familyClan.clantag);
             continue;
           }
           clanLogs.push({
             clantag: familyClan.clantag,
             abbreviation: familyClan.abbreviation.toUpperCase(),
-            items: rrLogAPI.items,
+            items: rrLogAPI.data.items,
           });
         }
 

@@ -18,7 +18,11 @@ const FIXTURES = path.join(process.cwd(), 'src/api/fixtures');
 const fixture = (endpoint: string) =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, endpoint, `${CLANTAG}.json`), 'utf-8'));
 
-const apiDown = (tag: string) => ({ error: true as const, statusCode: 503, reason: 'Service unavailable', tag });
+const ok = <T>(data: T) => ({ ok: true as const, data });
+const apiDown = (tag: string) => ({
+  ok: false as const,
+  error: { kind: 'unavailable' as const, entity: 'clan' as const, reason: 'HTTP 503', tag },
+});
 
 const clan: NudgeClan = {
   guild_id: GUILD_ID,
@@ -38,9 +42,9 @@ type Race = ReturnType<typeof fixture>;
 function mockApi(edit: (race: Race) => void = () => {}) {
   const race = fixture('getCurrentRiverRace');
   edit(race);
-  jest.spyOn(CR_API, 'getCurrentRiverRace').mockResolvedValue(race);
-  jest.spyOn(CR_API, 'getRiverRaceLog').mockResolvedValue(fixture('getRiverRaceLog'));
-  jest.spyOn(CR_API, 'getClan').mockResolvedValue(fixture('getClan'));
+  jest.spyOn(CR_API, 'getCurrentRiverRace').mockResolvedValue(ok(race));
+  jest.spyOn(CR_API, 'getRiverRaceLog').mockResolvedValue(ok(fixture('getRiverRaceLog')));
+  jest.spyOn(CR_API, 'getClan').mockResolvedValue(ok(fixture('getClan')));
 }
 
 /** A Discord client whose nudge channel records sends and deletes in order. */

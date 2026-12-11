@@ -12,7 +12,7 @@
 import { AttachmentBuilder, Client } from 'discord.js';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { getBattleLog, isFetchError } from '../../api/CR_API.js';
+import { CR_API } from '../../api/CR_API.js';
 import {
   IDLE_AFTER_MINUTES,
   IDLE_MIN_DELAY_MINUTES,
@@ -135,12 +135,13 @@ export class TwentyWinChallengeTracker {
         lastBattleTime: player.last_battle_time,
       };
 
-      const log = await getBattleLog(player.playertag);
-      if (isFetchError(log)) {
+      const logRes = await CR_API.getBattleLog(player.playertag);
+      if (!logRes.ok) {
         // Bad tag: back off for a while. Other errors: retry next tick.
-        if (log.statusCode === 404) await this.saveState(player.playertag, state, 60);
+        if (logRes.error.kind === 'notFound') await this.saveState(player.playertag, state, 60);
         return;
       }
+      const log = logRes.data;
 
       // Battle log is newest first
       const challengeBattles = (log as unknown as ChallengeBattle[]).filter(

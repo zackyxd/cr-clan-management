@@ -16,7 +16,10 @@ const CLANTAG = '#LUR8GG9U';
 /** Nudge 1 of the clan's interval schedule (start 10:00, every 3h). */
 const NUDGE_1_AT = new Date('2026-12-10T10:00:00Z');
 
-const apiDown = (tag: string) => ({ error: true as const, statusCode: 503, reason: 'Service unavailable', tag });
+const apiDown = (tag: string) => ({
+  ok: false as const,
+  error: { kind: 'unavailable' as const, entity: 'clan' as const, reason: 'HTTP 503', tag },
+});
 
 /** A JobContext that runs the first attempt inline and records the retry options instead of using timers. */
 function recordingCtx() {

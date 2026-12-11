@@ -1,5 +1,6 @@
+import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import { pool } from '../../db.js';
-import { CR_API, FetchError } from '../../api/CR_API.js';
+import { CR_API } from '../../api/CR_API.js';
 import { formatPlayerData } from '../../api/FORMAT_DATA.js';
 import { linkUser } from '../../services/users.js';
 import logger from '../../logger.js';
@@ -152,18 +153,12 @@ export class TicketService {
 
         if (currentTags.includes(tag)) continue; // skip duplicates
 
-        const playerData = await CR_API.getPlayer(tag);
-
-        if ('error' in playerData) {
-          // playerData is a FetchError
-          const fetchError = playerData as FetchError;
-          if (fetchError.embed) {
-            invalidEmbeds.push(fetchError.embed);
-          }
+        const playerRes = await CR_API.getPlayer(tag);
+        if (!playerRes.ok) {
+          invalidEmbeds.push(clashApiErrorEmbed(playerRes.error));
           continue;
         }
-
-        // playerData is now narrowed to Player
+        const playerData = playerRes.data;
         const embed = formatPlayerData(playerData);
         if (embed) embeds.push(embed);
         validTags.push(tag);
