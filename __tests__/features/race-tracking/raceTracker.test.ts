@@ -151,7 +151,7 @@ describe('refreshRace', () => {
     currentRace = nextDay(currentRace);
     clanResult = apiDown;
 
-    expect(await refreshRace(CLANTAG)).toEqual({ kind: 'apiUnavailable' });
+    expect(await refreshRace(CLANTAG)).toEqual({ kind: 'apiError', error: apiDown.error });
     expect(await races()).toEqual(before);
     expect(await snapshots()).toEqual([]);
     expect(events).toEqual([]);
@@ -162,10 +162,10 @@ describe('refreshRace', () => {
     expect(await snapshots()).toHaveLength(1);
   });
 
-  it('returns apiUnavailable and writes nothing when the race fetch fails', async () => {
+  it('returns apiError and writes nothing when the race fetch fails', async () => {
     jest.spyOn(CR_API, 'getCurrentRiverRace').mockResolvedValue(apiDown);
 
-    expect(await refreshRace(CLANTAG)).toEqual({ kind: 'apiUnavailable' });
+    expect(await refreshRace(CLANTAG)).toEqual({ kind: 'apiError', error: apiDown.error });
     expect(await races()).toEqual([]);
   });
 

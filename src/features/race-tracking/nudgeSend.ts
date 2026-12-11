@@ -59,7 +59,7 @@ export async function sendNudge(
 
   // Fresh race data first: an API outage must not leave the channel without a nudge.
   const refresh = await refreshRace(clan.clantag);
-  if (refresh.kind === 'apiUnavailable') return { kind: 'apiUnavailable' };
+  if (refresh.kind === 'apiError') return { kind: 'apiUnavailable' };
   const race = refresh.race;
 
   const period = periodTypeMap[race.raceData.periodType];

@@ -231,11 +231,11 @@ export async function buildNudgeComponents(
   }
 
   const attackingLateButton = new ButtonBuilder()
-    .setCustomId(makeCustomId('b', 'nudgeAttackingLate', guild.id, { cooldown: 3 }))
+    .setCustomId(makeCustomId('b', 'nudgeAttackingLate', guild.id, { cooldown: 2 }))
     .setLabel('Attacking Late!')
     .setStyle(ButtonStyle.Primary); // Primary style
   const replaceMeButton = new ButtonBuilder()
-    .setCustomId(makeCustomId('b', 'nudgeReplaceMe', guild.id, { cooldown: 3 }))
+    .setCustomId(makeCustomId('b', 'nudgeReplaceMe', guild.id, { cooldown: 2 }))
     .setLabel('Replace Me!')
     .setStyle(ButtonStyle.Danger); // Primary style
   const actionRow = new ActionRowBuilder<ButtonBuilder>().addComponents(attackingLateButton, replaceMeButton);

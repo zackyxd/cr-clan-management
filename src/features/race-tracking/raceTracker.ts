@@ -2,7 +2,7 @@
  * Race tracker: refresh a clan's river race from the CR API and detect when a war day has ended.
  *
  * - All API data a refresh needs is fetched before anything is written. If any call fails,
- *   refreshRace returns apiUnavailable and the database is untouched, so the next refresh retries
+ *   refreshRace returns apiError and the database is untouched, so the next refresh retries
  *   (including a pending rollover, whose old-day data is still stored).
  * - When a war day ends, the race update and each guild's day snapshot commit in one transaction,
  *   then the war-day-ended handlers registered at startup run (staff summary, nudge message reset).
@@ -12,7 +12,7 @@
 import type { PoolClient } from 'pg';
 import { pool } from '../../db.js';
 import logger from '../../logger.js';
-import { CR_API, type Clan, type CurrentRiverRace } from '../../api/CR_API.js';
+import { CR_API, type Clan, type ClashApiError, type CurrentRiverRace } from '../../api/CR_API.js';
 import {
   buildRaceAttacks,
   detectSeasonId,
@@ -24,7 +24,8 @@ import {
 } from './service.js';
 import type { RaceAttacksData, RaceStatsData, RaceUpdateResult } from './types.js';
 
-export type RaceRefresh = { kind: 'ok'; race: RaceUpdateResult } | { kind: 'apiUnavailable' };
+/** apiError: a Clash API call failed (the clan doesn't exist, the API is down, ...); nothing was written. */
+export type RaceRefresh = { kind: 'ok'; race: RaceUpdateResult } | { kind: 'apiError'; error: ClashApiError };
 
 /** One guild's view of the war day that just ended. */
 export interface EndedDayForGuild {
@@ -95,13 +96,13 @@ async function performRefresh(clantag: string): Promise<RaceRefresh> {
   const raceRes = await CR_API.getCurrentRiverRace(clantag);
   if (!raceRes.ok) {
     logger.error(`[Race Refresh] Failed to fetch current race for ${clantag}: ${raceRes.error.reason}`);
-    return { kind: 'apiUnavailable' };
+    return { kind: 'apiError', error: raceRes.error };
   }
   const raceData = raceRes.data;
   const rrLogRes = await CR_API.getRiverRaceLog(clantag);
   if (!rrLogRes.ok) {
     logger.error(`[Race Refresh] Failed to fetch river race log for ${clantag}: ${rrLogRes.error.reason}`);
-    return { kind: 'apiUnavailable' };
+    return { kind: 'apiError', error: rrLogRes.error };
   }
   const rrLog = rrLogRes.data;
 
@@ -168,7 +169,7 @@ async function performRefresh(clantag: string): Promise<RaceRefresh> {
     const clanRes = await CR_API.getClan(clantag);
     if (!clanRes.ok) {
       logger.error(`[Race Refresh - ${clantag}] Day ${ending.day} ended but the member list fetch failed; will retry`);
-      return { kind: 'apiUnavailable' };
+      return { kind: 'apiError', error: clanRes.error };
     }
     endedGuilds = await computeEndedDay(clantag, ending, clanRes.data);
   }

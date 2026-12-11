@@ -24,7 +24,8 @@
     "pm2:stop:dev": "pm2 stop bot-dev",
     "pm2:stop:prod": "pm2 stop bot-prod",
     "populate-test-data": "NODE_ENV=dev npx tsx scripts/populate-test-data.ts",
-    "clear-test-data": "NODE_ENV=dev npx tsx scripts/populate-test-data.ts --clear",
+    "api-stress": "NODE_ENV=dev npx tsx scripts/api-stress.ts",
+    "clear-test-data":"NODE_ENV=dev npx tsx scripts/populate-test-data.ts --clear",
     "worker:dev": "NODE_ENV=dev npx tsx src/worker.ts",
     "worker:prod": "npm run clean && tsc && NODE_ENV=prod node dist/worker.js",
     "test": "node --no-warnings --experimental-vm-modules $(npx --no-install which jest) --runInBand"

@@ -25,6 +25,7 @@ for (const folder of commandFolders) {
     const filePath = path.join(commandsPath, file);
     const commandModule = await import(filePath);
     const command = commandModule.default || commandModule;
+    if (command.disabled) continue;
     if ('data' in command && 'execute' in command) {
       try {
         commands.push(command.data.toJSON());

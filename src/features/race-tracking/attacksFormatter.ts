@@ -260,8 +260,8 @@ export function formatParticipantsList(
       }
 
       if (lines.length > 0) lines.push(''); // Blank line between groups
-      // TODO: Remove this when discord fixes their formatting...eta?
-      lines.push(`__**${currentAttacksGroup} Attack${currentAttacksGroup !== 1 ? 's' : ''} (${countDisplay})**__\n`);
+      // TODO: Remove this when discord fixes their formatting...eta? fixed!?
+      lines.push(`__**${currentAttacksGroup} Attack${currentAttacksGroup !== 1 ? 's' : ''} (${countDisplay})**__`);
     }
 
     // Format participant line

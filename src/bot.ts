@@ -104,6 +104,7 @@ const commandFiles = getCommandFiles(commandsPath);
 for (const file of commandFiles) {
   const fileUrl = pathToFileURL(file).href;
   const command: Command = (await import(fileUrl)).default;
+  if (command?.disabled) continue;
   if (command && command.data && typeof command.execute === 'function') {
     client.commands.set(command.data.name, command);
   } else {

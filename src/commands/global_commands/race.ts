@@ -1,5 +1,6 @@
 import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 import { normalizeTag } from '../../api/CR_API.js';
+import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import { pool } from '../../db.js';
 import { Command } from '../../types/Command.js';
 import { getRaceStats } from '../../features/race-tracking/service.js';
@@ -31,8 +32,8 @@ const command: Command = {
     const fixedClantag = clanRes.rows.length > 0 ? clanRes.rows[0].clantag : normalizedTag;
 
     const refresh = await refreshRace(fixedClantag);
-    if (refresh.kind === 'apiUnavailable') {
-      await interaction.editReply('❌ Failed to fetch race data. Please try again later.');
+    if (refresh.kind === 'apiError') {
+      await interaction.editReply({ embeds: [clashApiErrorEmbed(refresh.error)] });
       return;
     }
 

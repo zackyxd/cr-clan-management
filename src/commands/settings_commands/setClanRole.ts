@@ -11,6 +11,7 @@ import { EmbedColor } from '../../types/EmbedUtil.js';
 import { checkPerms } from '../../utils/checkPermissions.js';
 
 const command: Command = {
+  disabled: true, // not available for now
   data: new SlashCommandBuilder()
     .setName('set-clan-role')
     .setDescription(`(Manager) Set the clan role required to use certain commands.`)

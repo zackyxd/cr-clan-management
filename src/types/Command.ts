@@ -11,4 +11,6 @@ export interface Command {
   execute: (interaction: ChatInputCommandInteraction) => Promise<void>;
   autocomplete?: (interaction: AutocompleteInteraction) => Promise<void>;
   cooldown?: number;
+  /** Not loaded by the bot and not deployed to Discord. */
+  disabled?: boolean;
 }

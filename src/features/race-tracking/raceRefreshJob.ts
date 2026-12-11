@@ -39,8 +39,8 @@ export async function refreshAllRaces(now = new Date()): Promise<void> {
 
       // Update race data once per clan (shared across guilds)
       const refresh = await refreshRace(clan.clantag);
-      if (refresh.kind === 'apiUnavailable') {
-        logger.warn(`Failed to update race for ${clan.clan_name} (${clan.clantag}): CR API unavailable`);
+      if (refresh.kind === 'apiError') {
+        logger.warn(`Failed to update race for ${clan.clan_name} (${clan.clantag}): CR API ${refresh.error.kind}`);
       }
     } catch (error) {
       logger.error(`Error updating race for ${clan.clan_name} (${clan.clantag}):`, error);
