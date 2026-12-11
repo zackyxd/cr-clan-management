@@ -2,6 +2,9 @@
  * Race refresh job tick (run every minute, UTC).
  * Refreshes the river race of every tracked clan: every minute on war/colosseum days, every
  * TRAINING_DAY_INTERVAL_MINUTES on training days.
+ *
+ * A clan the API has no river race for (404: e.g. too few members to join one) is rechecked every
+ * NO_RACE_RECHECK_MINUTES instead of every minute, and logged once when that starts and once when it ends.
  */
 
 import { pool } from '../../db.js';
@@ -9,6 +12,15 @@ import logger from '../../logger.js';
 import { refreshRace } from './raceTracker.js';
 
 const TRAINING_DAY_INTERVAL_MINUTES = 5;
+const NO_RACE_RECHECK_MINUTES = 60;
+
+/** Clans with no river race: clantag -> when to check again. In memory, so a restart rechecks once. */
+const noRaceUntil = new Map<string, number>();
+
+/** For tests. */
+export function resetNoRaceBackoff(): void {
+  noRaceUntil.clear();
+}
 
 export async function refreshAllRaces(now = new Date()): Promise<void> {
   // Get unique clantags with their current race state and last check time
@@ -37,9 +49,23 @@ export async function refreshAllRaces(now = new Date()): Promise<void> {
         if (minutesSinceLastCheck < TRAINING_DAY_INTERVAL_MINUTES) continue;
       }
 
+      const recheckAt = noRaceUntil.get(clan.clantag);
+      if (recheckAt !== undefined && now.getTime() < recheckAt) continue;
+
       // Update race data once per clan (shared across guilds)
       const refresh = await refreshRace(clan.clantag);
-      if (refresh.kind === 'apiError') {
+      if (refresh.kind === 'ok') {
+        if (noRaceUntil.delete(clan.clantag)) {
+          logger.info(`[Race Refresh] ${clan.clan_name} (${clan.clantag}) has a river race again`);
+        }
+      } else if (refresh.error.kind === 'notFound') {
+        if (recheckAt === undefined) {
+          logger.warn(
+            `[Race Refresh] No river race for ${clan.clan_name} (${clan.clantag}); rechecking every ${NO_RACE_RECHECK_MINUTES} minutes`,
+          );
+        }
+        noRaceUntil.set(clan.clantag, now.getTime() + NO_RACE_RECHECK_MINUTES * 60_000);
+      } else {
         logger.warn(`Failed to update race for ${clan.clan_name} (${clan.clantag}): CR API ${refresh.error.kind}`);
       }
     } catch (error) {

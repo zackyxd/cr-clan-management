@@ -1,11 +1,10 @@
 import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 import { normalizeTag } from '../../api/CR_API.js';
-import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import { pool } from '../../db.js';
 import { Command } from '../../types/Command.js';
 import { getRaceStats } from '../../features/race-tracking/service.js';
 import { refreshRace } from '../../features/race-tracking/raceTracker.js';
-import { buildRaceEmbed } from '../../features/race-tracking/embedBuilders.js';
+import { buildRaceEmbed, raceErrorEmbed } from '../../features/race-tracking/embedBuilders.js';
 
 const command: Command = {
   data: new SlashCommandBuilder()
@@ -33,7 +32,7 @@ const command: Command = {
 
     const refresh = await refreshRace(fixedClantag);
     if (refresh.kind === 'apiError') {
-      await interaction.editReply({ embeds: [clashApiErrorEmbed(refresh.error)] });
+      await interaction.editReply({ embeds: [raceErrorEmbed(refresh.error)] });
       return;
     }
 

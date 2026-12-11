@@ -87,7 +87,8 @@ export function createHttpTransport({
           return outcome;
         }
         if (outcome.kind !== 'transient') {
-          logger.warn(`[CR API] ${endpoint} ${tag} failed: ${outcome.reason}`);
+          if (outcome.kind === 'notFound') logger.debug(`[CR API] ${endpoint} ${tag} not found: ${outcome.reason}`);
+          else logger.warn(`[CR API] ${endpoint} ${tag} failed: ${outcome.reason}`);
           return outcome;
         }
         if (n >= retryDelaysMs.length) {

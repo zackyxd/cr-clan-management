@@ -95,7 +95,10 @@ async function performRefresh(clantag: string): Promise<RaceRefresh> {
   // 1. Fetch from the API. Nothing is written until every call has succeeded.
   const raceRes = await CR_API.getCurrentRiverRace(clantag);
   if (!raceRes.ok) {
-    logger.error(`[Race Refresh] Failed to fetch current race for ${clantag}: ${raceRes.error.reason}`);
+    // notFound (no river race for this clan) is expected; the caller reports it.
+    if (raceRes.error.kind !== 'notFound') {
+      logger.error(`[Race Refresh] Failed to fetch current race for ${clantag}: ${raceRes.error.reason}`);
+    }
     return { kind: 'apiError', error: raceRes.error };
   }
   const raceData = raceRes.data;

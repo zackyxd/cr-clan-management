@@ -8,8 +8,19 @@ import { periodTypeMap, getDayForDisplay } from './service.js';
 import { RaceAttacksData, RaceStatsData } from './types.js';
 import { enrichParticipantsWithLinks, formatParticipantsList, buildFooterLegend } from './attacksFormatter.js';
 import { getNextDayRelativeTimestamp } from './timeUtils.js';
-import { CurrentRiverRace } from '../../api/CR_API.js';
+import { CurrentRiverRace, type ClashApiError } from '../../api/CR_API.js';
+import { clashApiErrorEmbed } from '../../utils/clashApiErrorEmbed.js';
 import { getEmoji } from '../../utils/emoji.js';
+
+/** Reply for a race refresh that failed. A 404 here means "no river race", not always "no such clan". */
+export function raceErrorEmbed(error: ClashApiError): EmbedBuilder {
+  if (error.kind !== 'notFound') return clashApiErrorEmbed(error);
+  return new EmbedBuilder()
+    .setDescription(
+      `❌ No river race found for **${error.tag}**. The clan doesn't exist, or isn't in a river race (e.g. not enough members).`,
+    )
+    .setColor('Red');
+}
 
 /**
  * Build an attacks embed for display.
