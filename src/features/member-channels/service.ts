@@ -319,11 +319,18 @@ export class MemberChannelService {
   }
 
   /**
-   * Save user's account selection
+   * Save user's account selection for the user at `userIndex`.
+   * Returns 'stale' (and changes nothing) when `userIndex` isn't the user currently being asked about,
+   * e.g. a "Continue" click on a screen that a dropdown submit already advanced past.
    */
-  saveAccountSelection(sessionId: string, selection: AccountSelection): boolean {
+  saveAccountSelection(
+    sessionId: string,
+    userIndex: number,
+    selection: AccountSelection,
+  ): 'saved' | 'stale' | 'missing' {
     const session = this.sessions.get(sessionId);
-    if (!session) return false;
+    if (!session) return 'missing';
+    if (userIndex !== session.currentUserIndex) return 'stale';
 
     // Store the selection in session.selections Map
     session.selections.set(selection.discordId, selection);
@@ -337,7 +344,7 @@ export class MemberChannelService {
     // Update last activity
     session.lastActivity = new Date();
 
-    return true;
+    return 'saved';
   }
 
   // ============================================================================

@@ -136,7 +136,7 @@ export class MemberChannelInteractionRouter {
       .setDescription(
         `<@${data.discordId}> has multiple accounts. Select which ones to add.\n\n` +
           `**Options:**\n` +
-          `* Use the dropdown to select specific accounts\n` +
+          `* Use the dropdown to select specific accounts (moves on automatically when you close it)\n` +
           `* Click "Any X Accounts" to specify a count\n` +
           `* Click "Continue" to skip without selecting any`,
       )
@@ -228,13 +228,15 @@ export class MemberChannelInteractionRouter {
     const selectedPlayertags = interaction.values;
 
     // Save selection to service
-    const saved = memberChannelService.saveAccountSelection(sessionId, {
+    const saved = memberChannelService.saveAccountSelection(sessionId, userIndex, {
       discordId: session.multipleAccountUserIds[userIndex],
       type: 'specific',
       selectedTags: selectedPlayertags,
     });
 
-    if (!saved) {
+    // This screen was already answered (e.g. Continue clicked first); the newer screen is on its way
+    if (saved === 'stale') return;
+    if (saved === 'missing') {
       await interaction.editReply({ content: '❌ Failed to save selection', components: [] });
       return;
     }
@@ -357,13 +359,18 @@ export class MemberChannelInteractionRouter {
     }
 
     // Save selection with type 'any' to service
-    const saved = memberChannelService.saveAccountSelection(sessionId, {
+    const saved = memberChannelService.saveAccountSelection(sessionId, userIndex, {
       discordId: session.multipleAccountUserIds[userIndex],
       type: 'any',
       accountCount: count,
     });
 
-    if (!saved) {
+    if (saved === 'stale') {
+      // This user was already answered from another control; acknowledge without changing anything
+      if (interaction.isFromMessage()) await interaction.deferUpdate();
+      return;
+    }
+    if (saved === 'missing') {
       await interaction.editReply({ content: '❌ Failed to save selection', components: [] });
       return;
     }
@@ -652,7 +659,7 @@ export class MemberChannelInteractionRouter {
    * Handle "Continue" button: Skip this user's account selection and move to next user or final confirmation
    */
   static async handleContinueButton(interaction: ButtonInteraction, parsed: ParsedCustomId) {
-    // await interaction.deferUpdate();
+    await interaction.deferUpdate();
 
     // Extract short sessionId and userIndex from action: 'memberChannel_continue_<shortId>_<userIndex>'
     const parts = parsed.action.replace('memberChannel_continue_', '').split('_');
@@ -674,12 +681,14 @@ export class MemberChannelInteractionRouter {
     }
 
     // Save empty selection (user chose to skip)
-    const saved = memberChannelService.saveAccountSelection(sessionId, {
+    const saved = memberChannelService.saveAccountSelection(sessionId, userIndex, {
       discordId: session.multipleAccountUserIds[userIndex],
       type: 'skip',
     });
 
-    if (!saved) {
+    // Accounts for this user were already picked from the dropdown; don't overwrite them with a skip
+    if (saved === 'stale') return;
+    if (saved === 'missing') {
       await interaction.editReply({ content: '❌ Failed to save selection', components: [] });
       return;
     }
